@@ -1284,3 +1284,17 @@ mtime_ms = 1791826180607
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:70fd0bb5-2053-4594-8b35-c2e46b4828c6/07505886-902e-4f3d-a919-3804eb4bf7f6/beebe831-8ccf-4f6d-903f-c7c78090cec7"
 storage_version_token = "1791826199143983"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "OHJWzoXEHrkdqg-f0SiTR"
+uri = "file://docs/pre-short-stay-recovery-plan.md"
+type = "text"
+title = "단기임대 개발 전 원상복구 계획서"
+description = "복구 후보·보존 범위·실행 승인·격리 검증·중단 조건을 정리한 검토용 초안입니다. 실제 복구와 재배포는 실행하지 않았습니다."
+logical_id = "52cfcaef-5f5c-404f-ac1b-a33a2eab052a"
+content_hash = "sha256:27668cea5d59c2082fe66871530c28d7a5344b829a387b5ed448c619fb44c658"
+size = 12017
+mtime_ms = 1794184080041
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:70fd0bb5-2053-4594-8b35-c2e46b4828c6/52cfcaef-5f5c-404f-ac1b-a33a2eab052a/fb5435e4-9f71-49eb-a735-199499d6a084"
+storage_version_token = "1794184091421750"
+content_type = "text/markdown"
