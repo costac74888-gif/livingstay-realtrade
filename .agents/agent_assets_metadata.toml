@@ -1289,14 +1289,14 @@ content_type = "application/octet-stream"
 id = "OHJWzoXEHrkdqg-f0SiTR"
 uri = "file://docs/pre-short-stay-recovery-plan.md"
 type = "text"
-title = "원상복구 계획서 — GitHub·배포 대조 추가"
-description = "복구 기준과 배포 ID 일치 근거, 영향 요약, 실행 전 차단 조건을 추가했습니다."
+title = "완전 원상복구 기준으로 수정한 계획서"
+description = "개발 시작 이후 수정·설정 예외를 남기지 않고 과거 Git 파일 상태로 복구하는 것으로 바로잡았습니다. 복구는 미실행입니다."
 logical_id = "52cfcaef-5f5c-404f-ac1b-a33a2eab052a"
-content_hash = "sha256:e19e38158b1466298af2481df912c5a8be44aed8bede532de624e22ab4b1e993"
-size = 18115
-mtime_ms = 1794184339669
-storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:70fd0bb5-2053-4594-8b35-c2e46b4828c6/52cfcaef-5f5c-404f-ac1b-a33a2eab052a/f5817b9d-7e4e-4429-9d20-87a803240a3f"
-storage_version_token = "1794701750580325"
+content_hash = "sha256:4ee38e9afc95890e7c009adf03de423fcf7c6c8ecbd7005f2b00dcd2ff1f4be9"
+size = 19133
+mtime_ms = 1794701901557
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:70fd0bb5-2053-4594-8b35-c2e46b4828c6/52cfcaef-5f5c-404f-ac1b-a33a2eab052a/e363c94e-1681-415f-a8b3-ef71948e8516"
+storage_version_token = "1794701924603592"
 content_type = "text/markdown"
 
 [[outputs]]
