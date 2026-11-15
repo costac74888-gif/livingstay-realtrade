@@ -5,19 +5,9 @@ const {chromium}=require("playwright");
 const {execFileSync}=require("node:child_process");
 const assert=require("node:assert/strict");
 const python=code=>execFileSync("python",["-c",code],{encoding:"utf8"}).trim();
-const base=process.env.TEST_BASE_URL || `https://${process.env.REPLIT_DEV_DOMAIN}`;
+const base=`https://${process.env.REPLIT_DEV_DOMAIN}`;
 const agent="Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36";
-const browserJSON=async(page,route)=>{
-  const result=await page.evaluate(async relative=>{
-    const url=new URL(relative,location.origin);
-    if(url.origin!==location.origin||!url.pathname.startsWith("/api/"))
-      throw new Error("Owned same-origin API required");
-    const response=await fetch(url.href,{credentials:"same-origin",cache:"no-store"});
-    return {status:response.status,body:await response.json()};
-  },route);
-  assert.equal(result.status,200);
-  return result.body;
-};
+const json=async r=>{assert.equal(r.status(),200);return r.json()};
 
 (async()=>{
   const fixtures=JSON.parse(python(`
@@ -62,32 +52,12 @@ finally:c.close()
       const errors=[];page.on("pageerror",e=>errors.push(e.message));
       page.on("dialog",d=>d.accept());
       await page.goto(base+"/membership");
-      // Finish initial guest rendering and the shared auth check before the
-      // login action. A visible button alone is not initialization completion.
-      await page.locator("#membershipApp [data-login]").waitFor();
-      await page.evaluate(()=>window.livingstayRefreshAuth());
       await page.click("[data-login]");
       await page.fill("#authEmail",fixtures.members[index].email);
       await page.fill("#authPassword",fixtures.members[index].password);
-      const loginResponse=page.waitForResponse(r=>
-        new URL(r.url()).pathname==="/api/auth/login"&&r.request().method()==="POST");
       await page.click("#authSubmit");
-      const loginResult=await loginResponse;
-      assert.equal(loginResult.status(),200,"Owned login response");
-      assert.equal((await loginResult.json()).ok,true,"Owned login must succeed");
-      await page.locator("#memberDepositor").waitFor().catch(async error=>{
-        console.error("Owned membership login diagnostic",await page.evaluate(()=>({
-          pathname:location.pathname,
-          loggedIn:window.__livingstayLoggedIn,
-          accountType:window.__livingstayAccountType,
-          authError:document.getElementById("authError")?.textContent,
-          memberState:document.querySelector(".member-state")?.textContent,
-          memberError:document.querySelector(".membership-error")?.textContent,
-          modalVisible:!!document.querySelector("#authModal.open"),
-        })),errors);
-        throw error;
-      });
-      const me=async()=>browserJSON(page,"/api/membership/me");
+      await page.locator("#memberDepositor").waitFor();
+      const me=async()=>json(await page.request.get(base+"/api/membership/me"));
       assert.equal((await me()).status,"inactive");
       await page.fill("#memberDepositor","멤버십 자동검증");
       await page.check('[name="agree_terms"]');
@@ -119,18 +89,11 @@ finally:c.close()
       await page.click("#bTabOperations");
       const requestButton=page.locator("[data-building-membership-check],[data-membership-building-check]");
       await requestButton.waitFor({state:"visible"});
-      const detail=await browserJSON(page,`/api/building/${fixtures.building}`);
+      const detail=await json(await page.request.get(base+`/api/building/${fixtures.building}`));
       assert.equal(detail.membership_access.required,false);
       if(detail.operating_records.length)assert.ok(await page.locator("#bApprovedRosterOperatingBody dl").count()>0);
       await requestButton.click();
-      await page.locator("#memberCheckForm").waitFor().catch(async error=>{
-        console.error("Owned membership dialog diagnostic",await page.evaluate(()=>({
-          handler:typeof window.openMembershipCheck,
-          building:window.__openBuildingId,
-          dialog:document.querySelector(".membership-dialog-body")?.textContent||null,
-        })),errors);
-        throw error;
-      });
+      await page.locator("#memberCheckForm").waitFor();
       await page.locator('#memberCheckForm textarea').fill("서류·전화 확인 요청 / 자동검증");
       await page.locator('#memberCheckForm [name="agree_terms"]').check();
       assert.ok(await page.locator(".membership-dialog").evaluate(n=>getComputedStyle(n).position!=="static"||n.closest(".membership-dialog-backdrop")&&getComputedStyle(n.closest(".membership-dialog-backdrop")).position==="fixed"));
@@ -151,7 +114,7 @@ finally:c.close()
       await page.goto(base+"/membership");
       await page.getByText("자동검증 보고서:",{exact:false}).waitFor();
       assert.equal(await page.locator(".member-result").filter({hasText:"미확인"}).count(),2);
-      const auctionList=await browserJSON(page,"/api/auctions?page_size=10");
+      const auctionList=await json(await page.request.get(base+"/api/auctions?page_size=10"));
       assert.ok(auctionList.items.length,"Live auction is needed to verify the paid information zone");
       await page.goto(base+`/?auction=${auctionList.items[0].id}&tab=auction`);
       await page.locator("#bTabAuctions").waitFor({state:"visible"});

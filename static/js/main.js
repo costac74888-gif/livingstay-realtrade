@@ -202,15 +202,9 @@ window.refreshFavoritesUI = async function(){
 // livingstay:auth 이벤트 — 이미 로그인된 상태로 페이지에 진입할 때도 관심키를 로드한다.
 // auth.js가 window.dispatchEvent()로 발생시키므로 리스너도 window에 등록해야 함.
 // (document.addEventListener는 window 이벤트를 수신하지 못함 — 타깃 불일치 버그 수정)
-let buildingPanelAuthInitialized = false;
 window.addEventListener("livingstay:auth", async function(){
-  // The initial detail request already uses the current session cookie.
-  // Re-rendering on the first auth notification can copy the default property
-  // tab before an auction deep link has finished selecting its requested tab.
-  const refreshPanel = buildingPanelAuthInitialized;
-  buildingPanelAuthInitialized = true;
   const openId=window.__openBuildingId;
-  if(refreshPanel&&openId&&typeof renderBuildingPanel==="function"){
+  if(openId&&typeof renderBuildingPanel==="function"){
     const card=document.getElementById("bApprovedRosterOperatingBody");
     if(card)card.textContent="계정 이용 상태를 확인하고 있습니다.";
     renderBuildingPanel(openId,{
@@ -3121,9 +3115,7 @@ window.toggleFavFromInfo = function(btn){
 //   · SDK가 main.js 실행 전 이미 로드(캐시 히트 등) → __kakaoSdkLoaded 플래그 즉시 확인
 window.__onKakaoSdkLoad = function() {
   if (window.kakao && window.kakao.maps) {
-    // A cached SDK may call back synchronously while later state declarations
-    // are still in their temporal dead zone. Start only after script evaluation.
-    kakao.maps.load(() => queueMicrotask(initMap));
+    kakao.maps.load(initMap);
   } else {
     console.warn("[MAP] 카카오맵 SDK가 로드되지 않았습니다 — appkey/도메인 등록 상태를 확인하세요.");
   }
@@ -3477,7 +3469,6 @@ function trackRecentBuilding(id, name, addr){
 }
 
 function renderRecentChips(){
-  const HS_RECENT_VISIBLE_MAX = 5;
   const row = document.getElementById("recentRow");
   const container = document.getElementById("recentChips");
   if (!row || !container) return;
@@ -3492,7 +3483,7 @@ function renderRecentChips(){
         const bTime = Number(b.viewed_at) || Date.parse(b.viewed_at) || 0;
         return bTime - aTime;
       })
-      .slice(0, HS_RECENT_VISIBLE_MAX)
+      .slice(0, HS_RECENT_MAX)
     : [];
   if (!list.length){ row.style.display = "none"; return; }
   row.style.display = "";
@@ -4281,7 +4272,7 @@ function renderDataLabLodging(data){
            return `<tr class="datalab-sub-row datalab-breakdown-row" data-lodging-breakdown-row="tourism" hidden><td class="datalab-sub-name">${escapeHtml(label)}</td><td>${dataLabNum(buildings)}</td><td>-</td><td>${dataLabNum(businesses)}</td><td>${dataLabNum(rooms)}</td><td>-</td></tr>`;
         }).join("")
       : "";
-    const subRows = row.type === "관광" ? tourismSubtypeRows : (row.sub_rows || []).map(sub => `
+    const subRows = row.type === "관광" ? "" : (row.sub_rows || []).map(sub => `
       <tr class="datalab-sub-row datalab-breakdown-row" data-lodging-breakdown-row="general" hidden>
         <td class="datalab-sub-name">${escapeHtml(sub.type)}</td>
         <td>${dataLabNum(sub.building_count)}</td>
@@ -4303,16 +4294,15 @@ function renderDataLabLodging(data){
         <td>${dataLabNum(row.room_count)}</td>
         <td title="${rateTitle(row)}">${row.report_rate == null ? "-" : `${row.report_rate}%`}</td>
       </tr>`;
-    return base + campingSubRows + subRows;
+    return base + tourismSubtypeRows + campingSubRows + subRows;
   }).join("");
   return `
     <div class="datalab-heading">
       <strong>① 전국 숙박 허가·영업신고 통계</strong><span class="datalab-caption">현재수집 기준</span>
-      <p class="datalab-permit-note">‘외국인관광 도시민박업’ 수치는 Airbnb 등록 숙소 수가 아니며, 지역이 0건이어도 해당 지역에 Airbnb 숙소가 없다는 뜻은 아닙니다.</p>
     </div>
     <div class="datalab-table-wrap">
       <table class="datalab-table">
-        <thead><tr><th><span class="datalab-head-stack">구분</span></th><th title="캠핑 행은 건물이 아닌 활성 시설 수입니다."><span class="datalab-head-stack">건물수<small>(시설수)</small></span></th><th title="건축물대장 표제부 hoCnt 합계입니다. 생활 외 유형은 신고객실수와 직접 비교하지 않습니다."><span class="datalab-head-stack">호실수<small>(사이트수)</small></span></th><th title="현재 정상영업 중인 신고업체 수입니다."><span class="datalab-head-stack">신고업체<small>(정상)</small></span></th><th><span class="datalab-head-stack">신고객실수<small>(사이트수)</small></span></th><th title="생활은 객실 기준, 일반은 업체 기준, 캠핑은 시설 매칭 기준, 그 밖의 유형은 건물 커버리지 기준입니다."><span class="datalab-head-stack">신고율</span></th></tr></thead>
+        <thead><tr><th><span class="datalab-head-stack">구분</span></th><th><span class="datalab-head-stack">건물수(캠핑시설수)</span></th><th title="건축물대장 표제부 hoCnt 합계입니다. 생활 외 유형은 신고객실수와 직접 비교하지 않습니다."><span class="datalab-head-stack">호실수<small>(사이트수)</small></span></th><th title="현재 정상영업 중인 신고업체 수입니다."><span class="datalab-head-stack">신고업체<small>(정상)</small></span></th><th><span class="datalab-head-stack">신고객실수<small>(사이트수)</small></span></th><th title="생활은 객실 기준, 일반은 업체 기준, 캠핑은 시설 매칭 기준, 그 밖의 유형은 건물 커버리지 기준입니다."><span class="datalab-head-stack">신고율</span></th></tr></thead>
         <tbody>${body}</tbody>
       </table>
     </div>`;
@@ -4576,7 +4566,6 @@ async function loadDataLab(key, option = "up", {
   background = false,
   forceRefresh = false,
 } = {}){
-  const DATA_LAB_LODGING_RANK_KEY = "lodging_rank";
   const content = document.getElementById("dataLabContent");
   if (!content) return;
   const wasLodgingRank = dataLabActiveKey === DATA_LAB_LODGING_RANK_KEY;
@@ -6418,8 +6407,7 @@ function _renderApprovedRosterOperatingInfo(b){
     body.innerHTML=`<div class="side-card-title">공식 영업·운영 정보</div><p class="b-ops-source-note">현재 이 건물에 연결된 상세 공식 기록이 없습니다.</p>
       <div class="b-membership-notice"><button type="button" data-membership-building-check>이번 달 포함 확인 신청</button> <a href="/membership">이용 내역</a></div>`;
     body.querySelector("[data-membership-building-check]")?.addEventListener("click",()=>{
-      const buildingId=b.id??b.building_id??window.__openBuildingId;
-      window.openMembershipCheck?.({building_id:Number(buildingId),title:b.building_name,address:b.road_address||b.jibun_address});
+      window.openMembershipCheck?.({building_id:Number(b.id),title:b.building_name,address:b.road_address||b.jibun_address});
     });
     card.style.display="";return;
   }
@@ -7031,10 +7019,7 @@ async function loadBuildingHeader(id){
   if (kakaoMap && Number.isFinite(detailLat) && Number.isFinite(detailLng)) {
     const targetBuildingId = Number(b.building_id ?? id);
     if (Number.isInteger(targetBuildingId) && targetBuildingId > 0) {
-      // Opening a detail consumes the map-location highlight. Keep automatic
-      // centering separate from the explicit "지도위치" return-to-map action;
-      // otherwise this async detail response re-highlights a clicked marker.
-      clearMapLocationTarget();
+      setMapLocationTarget(targetBuildingId);
       kakaoMap.setLevel(3);
       kakaoMap.setCenter(new kakao.maps.LatLng(detailLat, detailLng));
       const detailMapFilters = Object.assign({}, mapFiltersFromState());

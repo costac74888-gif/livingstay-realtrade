@@ -30,21 +30,18 @@ expect(
 );
 
 expect(
-  admin.includes('id="dsBoard"') &&
-    admin.includes("function renderDataSyncBoardRow(row)") &&
-    admin.includes("function runDataSyncBoardAction(row)") &&
-    admin.includes("function startDataSyncBoardUpdates()") &&
-    admin.includes("row.last_error_summary") &&
-    admin.includes("row.today_calls") &&
-    admin.includes("row.daily_limit") &&
-    admin.includes("row.last_success_at") &&
-    admin.includes("dataSyncBoardBusy.has") &&
-    admin.includes('"/api/admin/datasync-board/action"') &&
-    admin.includes("실패·오래됨·일시중단") &&
-    admin.includes("다시 실행") &&
-    ["is-done","is-running","is-waiting","is-stale","is-failed","is-paused","is-unknown"]
-      .every(state => admin.includes(state)),
-  "현재 통합 동기화 보드의 상태·한도·최근 오류·중복 실행 방지·재실행 기능이 없습니다.",
+  admin.includes('id="dsSecScheduled"') &&
+    admin.includes('id="scheduledSyncStages"') &&
+    admin.includes("실패·중단 단계 재시도") &&
+    admin.includes("지금 수집") &&
+    admin.includes("Scheduled Deployment") &&
+    admin.includes('id="manualSyncDetails"') &&
+    admin.includes('id="quotaSummary"') &&
+    admin.includes("function renderQuotaBars(stages)") &&
+    admin.includes("function renderCollectionProgress(stage, visuallyRunning)") &&
+    admin.includes("최근 오류 ${errorLines.length}건") &&
+    admin.includes("앞 수집 완료 후 자동 시작"),
+  "관리자 통합 동기화 카드 또는 수동 보완 접기 영역이 없습니다.",
 );
 
 expect(
@@ -56,14 +53,16 @@ expect(
   "실거래·농어촌민박·한옥 독립 예약 워크플로가 없습니다.",
 );
 
-// Read-only TOML graph policy, independent of collector/workflow names.
-const boundary = require("child_process").spawnSync(
-  "python", ["scripts/check_dev_workflow_boundary.py"], { encoding: "utf8" },
+const projectBlock = repl.slice(
+  repl.indexOf('name = "Project"'),
+  repl.indexOf('name = "Start application"'),
 );
 expect(
-  !boundary.error && boundary.status === 0,
-  "기본 실행에 허용되지 않은 작업이 연결되어 있습니다: " +
-    (boundary.stderr || (boundary.error && boundary.error.message) || ""),
+  !projectBlock.includes('args = "Fast Sync"') &&
+    !projectBlock.includes('args = "Merge Dev→Prod (실제반영)"') &&
+    !projectBlock.includes('args = "Backfill General Lodging"') &&
+    !projectBlock.includes('args = "정기 API 통합 동기화"'),
+  "기본 Project 실행에 운영 데이터 작업이 남아 있습니다.",
 );
 
 console.log("OK  관리자 정기 API 통합 동기화 구성");

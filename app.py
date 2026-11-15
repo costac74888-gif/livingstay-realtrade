@@ -6052,11 +6052,9 @@ def _send_application_received_email(applicant_type, company_name, to_email, edi
         """
         ok, msg = send_email(to_email, "[홈앤스테이] 신청이 접수되었습니다", html)
         if not ok:
-            from privacy_logging import redact_contact_data
-            app.logger.warning("신청 접수 이메일 발송 실패 (%s): %s", applicant_type, redact_contact_data(msg))
-    except Exception as exc:
-        from privacy_logging import redact_contact_data
-        app.logger.warning("신청 접수 이메일 발송 중 오류 (%s, %s): %s", applicant_type, type(exc).__name__, redact_contact_data(exc))
+            app.logger.warning("신청 접수 이메일 발송 실패 (%s, %s): %s", applicant_type, to_email, msg)
+    except Exception:
+        app.logger.exception("신청 접수 이메일 발송 중 오류 (%s, %s)", applicant_type, to_email)
 
 
 def _send_approval_email(applicant_type, to_email, login_id, temp_pw, login_url):
@@ -6082,12 +6080,10 @@ def _send_approval_email(applicant_type, to_email, login_id, temp_pw, login_url)
         """
         ok, msg = send_email(to_email, "[홈앤스테이] 승인되었습니다 — 로그인 안내", html)
         if not ok:
-            from privacy_logging import redact_contact_data
-            app.logger.warning("승인 이메일 발송 실패 (%s): %s", applicant_type, redact_contact_data(msg))
+            app.logger.warning("승인 이메일 발송 실패 (%s, %s): %s", applicant_type, to_email, msg)
         return ok, msg
     except Exception as e:
-        from privacy_logging import redact_contact_data
-        app.logger.warning("승인 이메일 발송 중 오류 (%s, %s): %s", applicant_type, type(e).__name__, redact_contact_data(e))
+        app.logger.exception("승인 이메일 발송 중 오류 (%s, %s)", applicant_type, to_email)
         return False, str(e)
 
 
@@ -24426,22 +24422,6 @@ def admin_buildings_full_stats():
     payload["rows"].append({
         "type": "공매",
         "building_count": auction_stats["count"],
-        # The reference row shares the administrator table's column contract,
-        # but never contributes auction items to lodging permits or room rates.
-        "units": 0,
-        "favorites": 0,
-        "listing_requests": 0,
-        "broker_badge": 0,
-        "store_realty": 0,
-        "store_total": 0,
-        "report_rate": None,
-        "permit_count": 0,
-        "room_count": 0,
-        "closed_rate": None,
-        "lodging_metric": "not_applicable",
-        "report_rate_numerator": 0,
-        "report_rate_denominator": 0,
-        "report_rate_basis": "not_applicable",
         "auction_building_count": auction_stats["count"],
         "auction_item_count": auction_stats["item_count"],
         "reference_only": True,

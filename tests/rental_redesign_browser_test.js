@@ -1,4 +1,3 @@
-const { artifactPath } = require("./offline_support/capture_artifacts.cjs");
 const { chromium } = require("playwright");
 const { execFileSync } = require("child_process");
 const fs = require("fs");
@@ -484,15 +483,15 @@ async function run() {
     await waitForRental(page);
     await page.waitForFunction(() => Number(document.getElementById("rentalMarketPrice").value) === 5000);
 
-    fs.mkdirSync(artifactPath("screenshots"), { recursive: true });
+    fs.mkdirSync("screenshots", { recursive: true });
     await awaitScreenshotFonts(page);
-    await page.screenshot({ path: artifactPath("screenshots/rental-desktop-1280.png"), fullPage: true });
-    await page.locator("#rentalSliders").screenshot({ path: artifactPath("screenshots/rental-slider-controls-1280.png") });
+    await page.screenshot({ path: "screenshots/rental-desktop-1280.png", fullPage: true });
+    await page.locator("#rentalSliders").screenshot({ path: "screenshots/rental-slider-controls-1280.png" });
     await page.locator("#rentalPositioning").screenshot({
-      path: artifactPath("screenshots/slider-rental-chart-1280.png"),
+      path: "screenshots/slider-rental-chart-1280.png",
     });
     await page.locator("#rentalSensitivity").screenshot({
-      path: artifactPath("screenshots/slider-rental-sensitivity-1280.png"),
+      path: "screenshots/slider-rental-sensitivity-1280.png",
     });
 
     await setValueFromLabel(page, "rentalMonthlyRent", 30);
@@ -865,12 +864,6 @@ async function run() {
     const touchBox = await touchButton.boundingBox();
     const touchSession = await page.context().newCDPSession(page);
     await touchSession.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
-    await page.evaluate(() => {
-      window.__rentalTouchReleaseValue = null;
-      window.addEventListener("pointerup", () => {
-        window.__rentalTouchReleaseValue = Number(document.getElementById("rentalMonthlyRent").value);
-      }, {capture:true, once:true});
-    });
     await touchSession.send("Input.dispatchTouchEvent", {
       type: "touchStart",
       touchPoints: [{ x: touchBox.x + touchBox.width / 2, y: touchBox.y + touchBox.height / 2, id: 1 }],
@@ -878,12 +871,10 @@ async function run() {
     await page.waitForTimeout(850);
     const touchHeldValue = Number(await page.locator("#rentalMonthlyRent").inputValue());
     await touchSession.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await page.waitForFunction(() => window.__rentalTouchReleaseValue !== null);
-    const touchReleaseBaseline = await page.evaluate(() => window.__rentalTouchReleaseValue);
     await page.waitForTimeout(250);
     const touchReleasedValue = Number(await page.locator("#rentalMonthlyRent").inputValue());
-    expect(touchHeldValue >= 103 && touchReleaseBaseline >= touchHeldValue && touchReleasedValue === touchReleaseBaseline,
-      `모바일 실제 터치 길게 누르기가 반복·해제되지 않았습니다: 100→${touchHeldValue}→release ${touchReleaseBaseline}→${touchReleasedValue}`);
+    expect(touchHeldValue >= 103 && touchReleasedValue === touchHeldValue,
+      `모바일 실제 터치 길게 누르기가 반복·해제되지 않았습니다: 100→${touchHeldValue}→${touchReleasedValue}`);
     await touchSession.send("Emulation.setTouchEmulationEnabled", { enabled: false });
     await touchSession.detach();
     await setValueFromLabel(page, "rentalMonthlyRent", 30);
@@ -900,8 +891,8 @@ async function run() {
     expect(await page.evaluate(() => document.activeElement?.id !== "rentalLoanRate"),
       "모바일에서 슬라이더를 터치해도 숫자 입력칸 포커스가 남습니다.");
     await awaitScreenshotFonts(page);
-    await page.screenshot({ path: artifactPath("screenshots/rental-mobile-360.png"), fullPage: true });
-    await page.locator("#rentalSliders").screenshot({ path: artifactPath("screenshots/rental-slider-controls-360.png") });
+    await page.screenshot({ path: "screenshots/rental-mobile-360.png", fullPage: true });
+    await page.locator("#rentalSliders").screenshot({ path: "screenshots/rental-slider-controls-360.png" });
 
     const printReady = await page.evaluate(async () => {
       const map = document.querySelector("#rentalPositioning .positioning-map");

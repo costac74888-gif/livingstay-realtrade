@@ -4,25 +4,17 @@
   "private": true,
   "description": "홈앤스테이 프론트엔드 배포 자산 빌드",
   "scripts": {
-    "test:hs2": "python scripts/hs2_harness.py self-check",
-    "hs2:status": "python scripts/hs2_harness.py status",
     "build:frontend": "python scripts/build_frontend.py",
     "build:js": "python scripts/build_frontend.py",
     "test:frontend": "python tests/frontend_distribution_test.py",
     "test:map-mobile": "node tests/map_location_browser_test.js",
     "test:analysis-mobile": "node tests/analysis_mobile_browser_test.js",
-    "test:analysis-webkit": "python tests/run_offline_suite.py --only analysis_webkit_release_browser_test.js",
     "test:tourapi-gallery": "node tests/tourapi_partial_gallery_browser_test.js",
     "test:listings-integration": "node tests/listing_frontend_integration_browser_test.cjs"
   },
   "dependencies": {
     "chart.js": "^4.4.4",
-    "chartjs-plugin-datalabels": "^2.2.0",
     "playwright": "^1.62.1",
-    "playwright-webkit-compat": "npm:playwright@1.51.1",
     "terser": "^5.51.2"
-  },
-  "devDependencies": {
-    "@fontsource/nanum-gothic": "5.3.0"
   }
 }

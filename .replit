@@ -29,7 +29,15 @@ args = "api"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "hs2-production-boundary"
+args = "Backfill Retry"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Fill PK"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Fast Sync"
 
 [[workflows.workflow]]
 name = "Start application"
@@ -40,7 +48,7 @@ outputType = "webview"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "python -u scripts/hs2_dev_preview.py"
+args = "gunicorn --bind 0.0.0.0:5000 --reuse-port --timeout 120 --workers 2 --preload --config gunicorn.conf.py app:app"
 waitForPort = 5000
 
 [[workflows.workflow]]
@@ -74,7 +82,7 @@ outputType = "console"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "env DATABASE_URL=\"$PROD_DATABASE_URL\" nice -n 19 python -u backfill_tourapi_images.py --status-key admin:tourapi_image_backfill:status --run-id \"workflow-$(date +%s)\" --claim-run --sleep 0.2"
+args = "env DATABASE_URL=\"$PROD_DATABASE_URL\" nice -n 19 python -u backfill_tourapi_images.py --status-key admin:tourapi_image_backfill:status --run-id \"workflow-$(date +%s)\" --sleep 0.2"
 
 [[workflows.workflow]]
 name = "Fast Sync"
@@ -167,15 +175,11 @@ build = ["npm", "run", "build:frontend"]
 
 [postMerge]
 path = "scripts/post-merge.sh"
-timeoutMs = 240000
+timeoutMs = 120000
 
 [[ports]]
 localPort = 5000
 externalPort = 80
-
-[[ports]]
-localPort = 8000
-externalPort = 8000
 
 [[ports]]
 localPort = 8008
@@ -248,25 +252,3 @@ args = 'env DATABASE_URL="$PROD_DATABASE_URL" nice -n 10 python -u scheduled_syn
 
 [workflows.workflow.metadata]
 outputType = "console"
-
-[[workflows.workflow]]
-name = "hs2-production-boundary"
-author = "agent"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "python tests/test_hs2_production_boundary.py -v"
-
-[workflows.workflow.metadata]
-isValidation = true
-
-[[workflows.workflow]]
-name = "github-backup-resume"
-author = "agent"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "node --test tests/github_backup_test.mjs"
-
-[workflows.workflow.metadata]
-isValidation = true

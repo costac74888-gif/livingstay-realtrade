@@ -1,9 +1,7 @@
-- [토스 결제수단 유지](payment-provider-choice.md) — 토스로 확정됐으며 다른 공급자로 임의 변경하거나 모의 검사를 실제 토스 검증으로 표시하지 않는다.
 - [전역 rate limit & 봇 관측](global-rate-limit.md) — default 200/min(정적·health 제외, 개별 limit과 별개 카운터); access log 없어 봇 조사는 page_views 테이블(운영 DB)로만 가능.
 - [flask-limiter on Replit](flask-limiter-testing.md) — key rate limits on LEFTMOST X-Forwarded-For (edge strips spoofed XFF); ProxyFix(x_for=1) is wrong (→127.0.0.1, shared counter); memory:// is per-process; --reuse-port can leave orphan master; fixed-window bursts ~2x.
 - [livingstay data/schema quirks](livingstay-data-quirks.md) — master_buildings has sgg_text/umd_nm (NO si_do/sgg_nm); transactions.si_do dirty (서울 vs 서울특별시); umd_nm spacing differs; lodging_type 복합=LIKE '%·%' else exact.
 - [Replit workflow tooling](replit-workflow-tooling.md) — autoStart:false는 실행 중단 아님; 작업공간 절전·비밀값 추가 시 재시작; 목업 캡처는 아티팩트 포트.
-- [병합 후처리 검사 격리](post-merge-isolated-checks.md) — reconciliation 전에는 앱이 중지되어 있을 수 있으므로 검사 자체가 소유 DB·HTTP를 준비한다.
 - [Replit 문서 원문 확인](replit-docs-source-verification.md) — 기능 지원 여부는 생성된 검색 요약보다 공식 문서 본문을 우선한다.
 - [다운로드 자산 파일명](asset-filename-encoding.md) — 한글 파일명의 ByteString 업로드 오류는 ASCII 파일명으로 해결하고 표시 제목은 한글로 유지한다.
 - [실행 설정 원문 보존](config-content-fidelity.md) — 터미널 출력은 파일 원문 바이트가 아니므로 설정 왕복 시 줄바꿈과 불필요한 전체 diff를 확인한다.
@@ -13,10 +11,9 @@
 - [Untracking files on Replit](git-untrack-on-replit.md) — agent is blocked from `git rm --cached` (even in a project task); adding .gitignore does NOT untrack already-committed files; the USER must run `git rm -r --cached . && git add .` in the Shell.
 - [GitHub 이력 보존 동기화](github-history-preservation.md) — Git 전송 인증과 연결 인증은 별개이며 대체 동기화도 빈 커밋·원래 해시·비강제 갱신을 보존한다.
 - [Postgres ON CONFLICT + partial index](postgres-on-conflict-partial-index.md) — ON CONFLICT can't infer a partial unique index unless you restate its WHERE; for nullable dedup cols use a FULL unique index (NULLs are distinct).
-- [관리자 화면 캡처](screenshot-admin-preview.md) — 인증·비공개 데이터 경계를 유지하며 격리 로그인 증빙과 실제 운영 계정 검증을 구분한다.
+- [Screenshotting auth-gated admin](screenshot-admin-preview.md) — headless screenshot tool has no session cookie → /admin redirects to login; to verify visually, drop a temp static HTML in static/ that inlines the real API JSON + same render code, screenshot, then delete.
 - [legal docs (terms/privacy) DB CMS](legal-documents-cms.md) — 약관/개인정보처리방침은 legal_documents 테이블에서; /api/legal/<type>(공개) + /api/admin/legal/<type>(관리자 upsert); 시드 ON CONFLICT DO NOTHING(수정본 보존); content는 관리자 신뢰 HTML로 innerHTML 주입.
 - [header/auth shared architecture](header-auth-architecture.md) — header rendered once in header.js; load order header.js→(main.js)→auth.js; index logo in-place via HEADER_BRAND_INPLACE; auth state single-source via `livingstay:auth` CustomEvent + window.livingstayRefreshAuth.
-- [인증 응답 순서](auth-response-ordering.md) — 초기 익명 조회나 옛 계정 응답이 늦게 도착해도 최신 로그인·로그아웃·사업자 상태를 되돌리지 않는다.
 - [Shared board JS across pages](livingstay-data-quirks.md) — main.js loadBoard() drives the #board table; removing #board from index needs a null guard or every filter/search handler throws. Side widget (loadSideTx) & map markers are independent of loadBoard.
 - [Best-effort aux writes need SAVEPOINT](psycopg2-savepoint-aux-writes.md) — an optional secondary UPDATE (e.g. geocode after INSERT) must be SAVEPOINT-wrapped; else its error aborts the whole psycopg2 txn and the main commit fails (swallowing the exception isn't enough).
 - [Static HTML served via Flask routes](static-html-serving.md) — HTML pages go through _serve_app_shell/_serve_static_html (not raw /static/*.html); JS/CSS cache-busting = _inject_asset_version appends ?v=SERVER_BOOT_V at serve time.
@@ -119,7 +116,7 @@
 - [최근 분석 재진입 정책](recent-analysis-policy.md) — 마지막 모드를 기록하되 최근 건물을 선택할 때 현재 탭 유지; 최신 자료로 재계산하고 계정·건물 간 가정을 격리한다.
 - [분석 보고서 인쇄 그리드 잘림](analysis-print-grid-overflow.md) — A4 고정 그리드에서 100% 높이는 클리핑 해결이 아닐 수 있어 실제 자식·부모 경계를 비교한다.
 - [숙박자산분석 공통 선택](analysis-common-selection.md) — 건물·면적은 탭 밖에서 공유, 목록의 최소 면적 자동 선택·유효한 직접/공유 면적 보존; 임대 초기화와 추이 면적은 독립.
-- [Headless 한글 PDF 캡처](headless-korean-pdf-captures.md) — 격리 전송 차단을 유지하고 로컬 한글 fixture를 쓰되 운영 글꼴의 레이아웃 검증과 구분한다.
+- [Headless 한글 PDF 캡처](headless-korean-pdf-captures.md) — Nix Chromium은 한글 기본 글꼴이 없으므로 캡처 시 웹폰트 로딩을 허용하고 준비 완료 뒤 PDF를 생성한다.
 - [세 분석 보고서 화면 위계](analysis-report-layout.md) — 세 모드의 종합평가는 각 우측 결과 열 맨 위, 보고서 작업은 하단; 세부 근거는 접힌 영역.
 - [실시간 계산 중 직접입력 보존](live-slider-editor.md) — 슬라이더 계산·기준 갱신이 편집 중인 숫자 입력창을 교체하지 않게 한다.
 - [데스크톱 분석 조건 밀도](desktop-analysis-condition-density.md) — 조건 슬라이더를 여러 열로 압축할 때 내부 최소폭·조작 영역과 결과 열 하단 정렬을 함께 확인한다.
@@ -133,22 +130,3 @@
 - [지도 범례 공개 범위](map-legend-visibility.md) — 미분류는 개발·관리자 지도 모드만; 공매 대표값은 목록의 물건 수, 연결 건물은 별도 표시하며 숙박 총계에 더하지 않는다.
 - [건축정보 보강과 완성률](building-detail-coverage-policy.md) — 누락 보강은 기존 정상값을 보존하며, 기본정보 보유율·API 조회 완료·전체 항목 확보를 구분한다.
 - [매물 게시와 양도 분류](listing-channel-target-policy.md) — 게시 방식과 거래 대상은 독립이며 기존 중개의뢰를 공개 매물로 바꾸지 않는다.
-- [HOME & STAY 2.0 개편 경계](home-stay-2-governance.md) — 소비자 단기임대 중심, 숙박 1박·비숙박 7일; 기존 원장 보존과 단계별 검증·수동 운영 승인 필수.
-- [브라우저 작업 완료 대기](browser-action-completion.md) — feedback 표시가 처리 완료는 아니다; 실제 응답·대기 상태 뒤 결과를 검증한다.
-- [노트북 impure 경계](durable-impure-boundaries.md) — 저장된 함수의 runtime wrapper가 낡았으면 인증 오류로 오판하지 말고 현재 skill 규칙으로 경계를 다시 만든다.
-- [금융 원장 잠금과 snapshot](financial-lock-snapshots.md) — 원장 행의 잠금 대기 후 JOIN 예약 상태가 최신이라고 가정하지 말고 새 문장에서 다시 조회한다.
-- [채팅 읽음 경계](chat-read-cursors.md) — 읽음은 화면에 전달된 마지막 메시지까지만; 조회 이후 도착한 메시지를 읽음으로 확대하지 않는다.
-- [격리 브라우저 HTTP](owned-browser-requests.md) — Playwright APIRequestContext는 Node 통신 차단 대상; 준비 요청도 고정 owned origin의 브라우저 fetch로 한다.
-- [브라우저 전송 경계](browser-egress-boundaries.md) — route.continue·리디렉션·APIRequestContext는 경로 모의 처리와 별도로 전송 계층에서 차단한다.
-- [슬라이더 터치 해제](slider-pointer-release.md) — 버튼 밖 해제·취소도 반복을 멈추고, 터치 후 detail=0 호환 클릭을 키보드 증가로 처리하지 않는다.
-- [격리 WebKit 검사 경계](webkit-isolation.md) — EGL 런타임 경로와 서비스 권한을 분리하고 네이티브 탭·DOM 취소 증거를 물리 iPhone 검증과 구분한다.
-- [팝업 로그인 화면 유지](modal-login-context.md) — 일반회원은 진행 중인 작업 화면에 머물고, 사업자 명시적 대시보드 이동과 구분한다.
-- [연락처 진단·보고 정책](contact-diagnostic-privacy.md) — 발송·동기화 원본은 보존하고 기본 로그만 마스킹; 관리자 원본 보고는 명시적 비공개 파일로 제한한다.
-- [자산 전달과 소스 지문](asset-delivery-fingerprint.md) — Library 자동 메타데이터 변경은 기능 코드 변경과 구분하고 최종 지문·Git 저장 순서를 맞춘다.
-- [Python·DB 검사 가드](python-driver-test-guards.md) — connect 계층별 factory 인수 차이와 sitecustomize의 예외 무시를 고려해 격리 실패 시 실행을 중단한다.
-- [Git 상대 범위 검사](git-relative-scope-checks.md) — 자동 체크포인트로 HEAD 기준이 이동하므로 원래 기준 commit의 diff와 동결 보존 검사를 별도로 확인한다.
-- [운영 연결 객체 검사](production-wiring-inspection.md) — fixture 존재와 운영 실행 연결을 구분하고 객체 ID 재사용·요청 프록시·외부 패키지 탐색을 주의한다.
-- [검사 결과 안전 보관](test-artifact-retention.md) — 완료·소유권이 불명확한 결과와 최신 실패는 보존하고, 용량 한도를 맞추려고 보호를 해제하지 않는다.
-- [디자인 기준과 원본 관찰](mockup-design-governance.md) — 최신 공개 원본 벤치마킹·파랑/빨강 지시가 과거 올리브 승인보다 우선하며 기능 PASS와 디자인 일치를 분리한다.
-- [백그라운드 프레임 준비](background-frame-readiness.md) — 비활성 탭의 프레임 대기는 상한을 두고 DOM·글꼴·표시 스타일의 실제 준비를 확인한다.
-- [성수동 직접 테스트 Preview](seongsu-preview-policy.md) — 최소 12개 가상 매물로 체험을 유지하며 운영·실제 개인정보·실제 결제·일반 공개 계약과 분리한다.

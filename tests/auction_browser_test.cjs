@@ -1,4 +1,3 @@
-const { artifactPath } = require("./offline_support/capture_artifacts.cjs");
 /* Real HTTP/DOM verification. Does not bypass auth or submit memberships/favorites. */
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
@@ -6,7 +5,7 @@ const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 
 (async () => {
-  const base = process.env.TEST_BASE_URL || `https://${process.env.REPLIT_DEV_DOMAIN}`;
+  const base = `https://${process.env.REPLIT_DEV_DOMAIN}`;
   const browser = await chromium.launch({ executablePath: execFileSync("which", ["chromium"], { encoding: "utf8" }).trim(), args: ["--no-sandbox"] });
   const context = await browser.newContext({ ignoreHTTPSErrors: true, userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36", viewport: { width: 1280, height: 900 } });
   const page = await context.newPage();
@@ -83,7 +82,7 @@ const fs = require("node:fs");
     assert.equal(await page.locator(".auction-map-marker-bottom").first().evaluate(node=>getComputedStyle(node).backgroundColor),
       "rgb(61, 89, 72)");
     console.log("PASS live Kakao map: auction marker layer at individual-marker zoom");
-    fs.mkdirSync(artifactPath("attached_assets/auction-integrated"),{recursive:true});
+    fs.mkdirSync("attached_assets/auction-integrated",{recursive:true});
     for(const [label,width] of [["desktop",1280],["mobile",390]]){
       await page.setViewportSize({width,height:900});
       if(width===390)await page.evaluate(()=>window.livingstaySetPanelToggle(false));
@@ -102,12 +101,12 @@ const fs = require("node:fs");
       assert.ok(a.y+a.height<b.y,"Box must not cover the independently clickable building point");
       assert.ok(["진행","예정"].includes((await box.locator(".auction-map-marker-status").textContent()).trim()));
       await page.evaluate(()=>document.fonts.ready);
-      await page.screenshot({path:artifactPath(`attached_assets/auction-integrated/map-${label}.png`)});
+      await page.screenshot({path:`attached_assets/auction-integrated/map-${label}.png`});
       await box.click();
       await page.waitForFunction(()=>document.getElementById("bTabAuctions")?.getAttribute("aria-selected")==="true");
       await page.locator(".auction-panel-general").waitFor();
       assert.equal(await page.locator(".b-detail-tab:visible").count(),3);
-      await page.screenshot({path:artifactPath(`attached_assets/auction-integrated/panel-${label}.png`)});
+      await page.screenshot({path:`attached_assets/auction-integrated/panel-${label}.png`});
       await page.evaluate(()=>window.livingstaySetPanelToggle(false));
       // Mobile may show the restored list panel; hide it with its existing toggle.
       if(width===390)await page.evaluate(()=>window.livingstaySetPanelToggle(false));
@@ -141,18 +140,14 @@ const fs = require("node:fs");
   assert.equal(await page.locator(".b-detail-tab:visible").count(),3);
   console.log("PASS grouped selection: switching between matched/unmatched items updates panel, tab scope and deep link");
   const unmatched=Number(execFileSync("python",["-c",
-    // A legacy NULL-id row can still resolve by address. The owned browser
-    // seed reserves this address namespace for genuinely unmatched items.
-    "from db import get_conn\nwith get_conn() as c:\n with c.cursor() as q:\n  q.execute(\"SELECT id FROM auction_items WHERE master_building_id IS NULL AND address_road LIKE '%미등록가상로%' ORDER BY id LIMIT 1\");print(q.fetchone()['id'])"
+    "from db import get_conn\nwith get_conn() as c:\n with c.cursor() as q:\n  q.execute('SELECT id FROM auction_items WHERE master_building_id IS NULL ORDER BY id LIMIT 1');print(q.fetchone()['id'])"
   ],{encoding:"utf8"}).trim());
   await page.goto(base+"/auctions/"+unmatched+"/survey");
-  console.log("Owned unmatched survey entry:",page.url());
   await page.locator(".auction-panel-general").waitFor();
-  assert.ok(page.url().endsWith("/?auction="+unmatched),
-    "Unmatched survey deep link changed: "+page.url());
+  assert.ok(page.url().endsWith("/?auction="+unmatched));
   assert.equal(await page.locator(".b-detail-tab:visible").count(),3);
   assert.equal(await page.locator(".survey-analysis-link").count(),0);
-  await page.screenshot({path:artifactPath("attached_assets/auction-integrated/unmatched-desktop.png")});
+  await page.screenshot({path:"attached_assets/auction-integrated/unmatched-desktop.png"});
   await page.evaluate(id => window.openBuildingDetail(id), sample.master_building_id);
   await page.waitForSelector(".b-auction-active-badge", { timeout: 30000 });
   if (await page.locator("#bTabAuctions").isVisible()) {
@@ -162,13 +157,9 @@ const fs = require("node:fs");
   }
   console.log("PASS matched building: auction header badge and auction history panel");
   const noHistoryId=Number(execFileSync("python",["-c",
-    // The public history also resolves legacy rows by address. Exclude both
-    // direct links and matching owned addresses when selecting an empty case.
-    "from db import get_conn\nwith get_conn() as c:\n with c.cursor() as q:\n  q.execute('SELECT b.id FROM master_buildings b WHERE NOT EXISTS(SELECT 1 FROM auction_items a WHERE a.master_building_id=b.id OR a.address_road=b.road_address OR a.address_jibun=b.jibun_address) ORDER BY b.id LIMIT 1');print(q.fetchone()['id'])"
+    "from db import get_conn\nwith get_conn() as c:\n with c.cursor() as q:\n  q.execute('SELECT b.id FROM master_buildings b WHERE NOT EXISTS(SELECT 1 FROM auction_items a WHERE a.master_building_id=b.id) ORDER BY b.id LIMIT 1');print(q.fetchone()['id'])"
   ],{encoding:"utf8"}).trim());
   await page.evaluate(id => window.openBuildingDetail(id), noHistoryId);
-  // With no history, the watch entry belongs to the ordinary property panel;
-  // an empty auction tab is intentionally not offered.
   await page.waitForSelector(".b-auction-empty", { timeout: 30000 });
   assert.ok((await page.locator(".b-auction-empty").textContent()).includes("공매 이력 없음"));
   assert.ok((await page.locator(".b-auction-empty a").getAttribute("href")).includes("courtauction.go.kr"));

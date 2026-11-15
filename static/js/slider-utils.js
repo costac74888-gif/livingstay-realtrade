@@ -124,54 +124,23 @@
     });
   }
 
-  var activeStepStops = new Map();
-  var releaseBound = false;
-  function stopActiveSteps() {
-    activeStepStops.forEach(function (stop) { stop(); });
-  }
-  function stopStepButtons(container) {
-    activeStepStops.forEach(function (stop, button) {
-      if (container && container.contains(button)) stop();
-    });
-  }
   function bindStepButtons(container, onStep) {
     if (!container) return;
-    if (!releaseBound) {
-      releaseBound = true;
-      // The release may target another element or a replacement DOM node.
-      ["pointerup", "pointercancel", "touchend", "touchcancel", "blur", "pagehide"].forEach(function (type) {
-        window.addEventListener(type, stopActiveSteps, true);
-      });
-      document.addEventListener("visibilitychange", function () {
-        if (document.hidden) stopActiveSteps();
-      });
-    }
     Array.prototype.forEach.call(container.querySelectorAll("[data-slider-step]"), function (button) {
       var delayTimer = 0, repeatTimer = 0, repeating = false;
-      var pointerActivation = false;
       function stopRepeating() {
         window.clearTimeout(delayTimer);
         window.clearInterval(repeatTimer);
         delayTimer = repeatTimer = 0;
         repeating = false;
-        activeStepStops.delete(button);
       }
       function step() {
-        // A calculation may replace the controls, or a tab may hide them,
-        // while the pointer is still down. Detached/hidden controls cannot
-        // keep changing the current scenario.
-        if (!button.isConnected || !button.getClientRects().length || button.disabled) {
-          stopRepeating();
-          return;
-        }
-        if (onStep(button) === false) stopRepeating();
+        if (button.disabled || onStep(button) === false) stopRepeating();
       }
       button.addEventListener("pointerdown", function (event) {
-        if (event.isPrimary === false || (event.button != null && event.button !== 0)) return;
-        stopActiveSteps();
-        pointerActivation = true;
+        if (event.button != null && event.button !== 0) return;
+        stopRepeating();
         repeating = true;
-        activeStepStops.set(button, stopRepeating);
         step();
         if (!repeating || button.disabled) return;
         delayTimer = window.setTimeout(function () {
@@ -185,18 +154,10 @@
       ["pointerup", "pointerleave", "pointercancel", "lostpointercapture"].forEach(function (type) {
         button.addEventListener(type, stopRepeating);
       });
-      button.addEventListener("keydown", function (event) {
-        if (event.key === "Enter" || event.key === " ") pointerActivation = false;
-      });
       button.addEventListener("click", function (event) {
-        // Touch compatibility clicks can also have detail === 0. They must
-        // not add a second increment after the already handled pointer press.
-        if (pointerActivation) {
-          pointerActivation = false;
-          return;
-        }
-        if (event.detail === 0 && !event.pointerType &&
-            !(event.sourceCapabilities && event.sourceCapabilities.firesTouchEvents)) step();
+        // Pointer activation already stepped on pointerdown. detail === 0 is
+        // the native keyboard activation path (Enter/Space).
+        if (event.detail === 0) step();
       });
     });
   }
@@ -214,7 +175,6 @@
     mappedTicks: mappedTicks,
     adjacentTick: adjacentTick,
     syncStepButtons: syncStepButtons,
-    stopStepButtons: stopStepButtons,
     bindStepButtons: bindStepButtons,
   });
 }(window));

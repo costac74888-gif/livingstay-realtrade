@@ -15,9 +15,6 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-# Direct CLI execution starts sys.path in scripts/, not the project root.
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
 STATIC = ROOT / "static"
 JS_SOURCE = STATIC / "js"
 DIST = STATIC / "dist"
@@ -199,12 +196,6 @@ def cleanup_old_releases(current_release: str) -> None:
 
 
 def main() -> None:
-    # Run before any release files/markers are created or promoted. This runner
-    # strips credentials and owns its DB; never import app with Publish secrets.
-    from scripts.hs2_production_preflight import run_probe
-    code, log = run_probe()
-    if code or "PRODUCTION_BOUNDARY_PASS" not in log:
-        raise SystemExit("Production wiring preflight failed; frontend release not created.")
     run_building_photo_selection_preflight()
     if not TERSER.is_file():
         raise SystemExit("Terser가 없습니다. 먼저 npm ci를 실행하세요.")

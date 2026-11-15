@@ -390,14 +390,10 @@
     } catch (e) { /* CustomEvent 미지원 → 무시 */ }
   }
 
-  var authRefreshEpoch = 0;
   function refreshMe() {
-    var epoch = ++authRefreshEpoch;
-    return fetch("/api/auth/me", { credentials: "same-origin" })
+    fetch("/api/auth/me", { credentials: "same-origin" })
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        // A pre-login/logout request must not overwrite a newer session check.
-        if (epoch !== authRefreshEpoch) return;
         if (d && d.logged_in) {
           renderLoggedIn(d);
 
@@ -436,10 +432,7 @@
           emitAuthChange(false, null);
         }
       })
-      .catch(function () {
-        if (epoch !== authRefreshEpoch) return;
-        window.__livingstayLoggedIn = false; window.__livingstayAccountType = null; renderLoggedOut(); emitAuthChange(false, null);
-      });
+      .catch(function () { window.__livingstayLoggedIn = false; window.__livingstayAccountType = null; renderLoggedOut(); emitAuthChange(false, null); });
   }
 
   // 헤더 밖 페이지(마이페이지 등)에서 로그아웃/로그인 후 헤더+상태를 다시 맞추도록 노출.
@@ -516,9 +509,7 @@
           // GA4: 회원가입 완료 — API 성공 직후, 로그인과 반드시 구분(mode 조건)
           if (mode === "signup" && typeof gtag === "function") gtag("event", "sign_up", { method: "email" });
           closeModal();
-          // General-member modal login resumes the action on this page.
-          // Explicit business-role destinations still use their own dashboard.
-          if (res.data.redirect && res.data.redirect !== "/mypage") { window.location.href = res.data.redirect; }
+          if (res.data.redirect) { window.location.href = res.data.redirect; }
           else {
             refreshMe();
             if (mode === "signup") { showSignupAlertNudge(); }
