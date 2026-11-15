@@ -1289,14 +1289,14 @@ content_type = "application/octet-stream"
 id = "OHJWzoXEHrkdqg-f0SiTR"
 uri = "file://docs/pre-short-stay-recovery-plan.md"
 type = "text"
-title = "완전 원상복구 기준으로 수정한 계획서"
-description = "개발 시작 이후 수정·설정 예외를 남기지 않고 과거 Git 파일 상태로 복구하는 것으로 바로잡았습니다. 복구는 미실행입니다."
+title = "원상복구 계획서 — 준비 점검 결과 추가"
+description = "12절에 현재 중지 상태, 정확한 복구 기준, DB 제외 원칙과 남은 확인 사항을 기록했습니다."
 logical_id = "52cfcaef-5f5c-404f-ac1b-a33a2eab052a"
-content_hash = "sha256:4ee38e9afc95890e7c009adf03de423fcf7c6c8ecbd7005f2b00dcd2ff1f4be9"
-size = 19133
-mtime_ms = 1794701901557
-storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:70fd0bb5-2053-4594-8b35-c2e46b4828c6/52cfcaef-5f5c-404f-ac1b-a33a2eab052a/e363c94e-1681-415f-a8b3-ef71948e8516"
-storage_version_token = "1794701924603592"
+content_hash = "sha256:987ea6cf97f8e7dcaf76664bba4f27c437b610db4dd22d37297868e87b5b8bcf"
+size = 21965
+mtime_ms = 1794702188404
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:70fd0bb5-2053-4594-8b35-c2e46b4828c6/52cfcaef-5f5c-404f-ac1b-a33a2eab052a/3d931d6d-3d07-4a56-9346-4f4c8c697a58"
+storage_version_token = "1794702216809800"
 content_type = "text/markdown"
 
 [[outputs]]
@@ -1311,4 +1311,18 @@ size = 15664
 mtime_ms = 1794184391413
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:70fd0bb5-2053-4594-8b35-c2e46b4828c6/54eb2c88-4940-4a84-8ec1-e63e34185e7b/75c09746-c53b-457c-8ed0-d23352271dfd"
 storage_version_token = "1794701751916155"
+content_type = "text/markdown"
+
+[[outputs]]
+id = "BDrQuk8_GqIDcNFSK2GUz"
+uri = "file://docs/pre-short-stay-recovery-readiness.md"
+type = "text"
+title = "원상복구 준비 점검 결과"
+description = "개발 서버 중지와 대상 파일 확인을 마쳤습니다. 체크포인트 화면·DB 제외·복구 시 실행 통제는 확인이 남아 있어 실제 복구하지 않았습니다."
+logical_id = "c0b4eabc-7ddb-4d3a-986d-dfe65785ec3f"
+content_hash = "sha256:eeae5fef58c84234776bd3b06d68e2bf990326566c01fe3354c288b2797f723b"
+size = 3088
+mtime_ms = 1794702195308
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:70fd0bb5-2053-4594-8b35-c2e46b4828c6/c0b4eabc-7ddb-4d3a-986d-dfe65785ec3f/160e9597-b909-4cf0-98f0-e1886c94e354"
+storage_version_token = "1794702215488505"
 content_type = "text/markdown"
