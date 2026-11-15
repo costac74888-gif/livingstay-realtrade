@@ -88,7 +88,8 @@ const server = http.createServer(async(req,res) => {
       await page.fill("#authEmail","test@example.test");
       await page.fill("#authPassword"," shared-pass-123 ");
       await page.locator('#authForm button[type="submit"]').click();
-      await page.waitForURL("**/mypage");
+      await page.locator("#authModal").waitFor({state:"hidden"});
+      assert.equal(new URL(page.url()).pathname,"/");
       assert.equal(calls.findLast(c=>c.path==="/api/auth/login").body.role,"general");
       assert.equal(calls.findLast(c=>c.path==="/api/auth/login").body.password," shared-pass-123 ");
       await page.locator(".auth-active-context").waitFor({state:"attached"});

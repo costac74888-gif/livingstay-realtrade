@@ -27,9 +27,9 @@ finally: c.close()`));
       const errors = [];
       page.on("pageerror", e=>errors.push(e.message));
       await page.goto(`${base}/auctions/${id}`);
-      await page.locator(".survey-check-state").first().waitFor();
-      assert.equal(await page.locator(".survey-check-state").count(), 3);
-      assert.equal(await page.locator('.survey-analysis-link').count(), 3);
+      await page.locator("#bAuctionPanel .b-membership-preview").first().waitFor();
+      assert.ok(await page.locator("#bAuctionPanel .b-membership-mask").count() >= 3);
+      assert.equal(await page.locator('.survey-check-state,.survey-analysis-link').count(), 0);
       assert.equal(await page.locator('.auction-panel-general h4').count(), 1);
       assert.ok((await page.locator("#bAuctionPanel").textContent()).includes("온비드"));
       assert.ok((await page.locator("#bAuctionPanel").textContent()).includes("회차"));
@@ -43,45 +43,20 @@ finally: c.close()`));
       if(overflow.scrollWidth>width+1)await page.screenshot({path:`attached_assets/auction-phase2/overflow-${label}.png`});
       assert.ok(overflow.scrollWidth<=width+1,JSON.stringify(overflow));
       await page.screenshot({path:`attached_assets/auction-phase2/detail-${label}.png`,fullPage:true});
-      await page.click(".survey-apply");
-      await page.locator("#surveyRequestForm").waitFor();
-      const sizes=await page.locator(".survey-report-item span").evaluateAll(nodes=>nodes.map(node=>({
-        size:getComputedStyle(node).fontSize,align:getComputedStyle(node).textAlign
-      })));
-      assert.equal(new Set(sizes.map(node=>node.size)).size,1);
-      assert.ok(sizes.every(node=>node.align==="right"));
-      assert.equal((await page.locator("#surveyTotalPrice").textContent()).replace(/,/g,""),"79000원");
-      await page.check('[name="survey_type"][value="visit"]');
-      assert.equal((await page.locator("#surveyTotalPrice").textContent()).replace(/,/g,""),"178000원");
-      assert.ok((await page.locator("#auctionSurveyDrawerContent").textContent()).includes("24시간"));
-      assert.ok((await page.locator("#auctionSurveyDrawerContent").textContent()).includes("3일"));
-      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-      await page.evaluate(()=>document.fonts.ready);
-      await page.locator(".survey-drawer-content").evaluate(node=>{node.scrollTop=0;});
-      await page.screenshot({path:`attached_assets/auction-phase2/form-${label}.png`,fullPage:true});
-      await page.locator(".survey-report-items").screenshot({path:`attached_assets/auction-phase2/scope-${label}.png`});
-      let posted = null;
-      await page.route(`**/api/auctions/${id}/survey-requests`, async route=>{
-        posted=route.request().postDataJSON();
-        await route.fulfill({status:label==="mobile"?200:201,contentType:"application/json",body:JSON.stringify({ok:true,receipt:{
-          request_no:"SV-BROWSER-TEST",base_fee:79000,visit_fee:99000,total_fee:178000,
-          payment_deadline:new Date(Date.now()+86400000).toISOString(),
-          bank_name:"농협",bank_account:"테스트 계좌",bank_holder:"자동검증"}})});
-      });
-      await page.fill("#surveyApplicant","자동검증");
-      await page.fill("#surveyPhone","01000000000");
-      await page.fill("#surveyDepositor","자동검증");
-      await page.click("#surveySubmit");
-      assert.equal(posted, null); // Required consents prevent any submission.
-      for(const key of ["agree_terms","agree_refund","agree_privacy"]) await page.check(`[name="${key}"]`);
-      await page.click("#surveySubmit");
-      await page.locator(".survey-receipt-no").waitFor();
-      assert.equal(posted.survey_type,"visit");
-      assert.ok(posted.config_version && posted.request_token);
-      assert.ok(!("total_fee" in posted));
-      assert.equal(await page.locator(".survey-receipt-no").textContent(),"SV-BROWSER-TEST");
+      // 현황조사는 이제 활성 멤버십에 포함된다. 비회원에게 옛 개별 결제
+      // 폼이나 원문을 보여주면 안 된다. 실제 결제 승인·포함 신청은
+      // bank_membership_browser_test에서 로그인 UI와 관리자 승인으로 검증한다.
+      const infoResponse = await page.request.get(`${base}/api/auctions/${id}/survey-info`);
+      assert.equal(infoResponse.status(),200);
+      const info = await infoResponse.json();
+      assert.equal(info.item,null);
+      assert.equal(info.membership_access.required,true);
+      const blocked = await page.request.post(`${base}/api/auctions/${id}/survey-requests`,{data:{}});
+      assert.equal(blocked.status(),403);
+      assert.equal((await blocked.json()).code,"MEMBERSHIP_REQUIRED");
+      assert.equal(await page.locator("#surveyRequestForm").count(),0);
       assert.deepEqual(errors,[]);
-      console.log(`PASS ${width}px real detail/form, no overflow/JS errors, consent gates and ${label==="mobile"?"retry 200":"created 201"} receipt (intercepted submission)`);
+      console.log(`PASS ${width}px real public detail, no overflow/JS errors, membership gate and protected submission`);
       await context.close();
     }
     // Authenticate a temporary staff account via the real login UI, then remove it.

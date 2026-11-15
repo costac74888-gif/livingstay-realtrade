@@ -37,7 +37,7 @@ async function main() {
       assert.ok(matched, "Exercise a real linked property");
       assert.ok(unmatched, "Exercise a real unmatched property");
       const href = await page.locator(".auction-row").first().getAttribute("data-auction-href");
-      assert.ok(new URL(href, origin).searchParams.has("building"));
+      assert.ok(new URL(href, origin).searchParams.has("auction"));
       await page.locator(".auction-property").first().click();
       await page.locator(".auction-panel-general").waitFor();
       await page.waitForFunction(() => document.querySelector("#bTabAuctions")?.getAttribute("aria-selected") === "true");
@@ -48,6 +48,10 @@ async function main() {
         }
         assert.equal(await page.locator(".b-detail-tab[aria-selected=true]").count(), 1);
       };
+      await checkTabs();
+      await page.evaluate(id => window.openAuctionDetail(id), matched.id);
+      await page.locator(".auction-panel-general").waitFor();
+      await page.waitForFunction(() => Number(window.__openBuildingId) > 0);
       await checkTabs();
       assert.ok(await page.evaluate(() => Number(window.__openBuildingId) > 0));
       await page.locator("#bTabProperty").click();

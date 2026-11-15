@@ -163,7 +163,7 @@ def _run_local_checks(root, app):
         print("OK  카카오 복사 버튼에 복사 횟수 표시")
 
     action_center_contract = (
-        'fetch("/api/admin/action-center")',
+        '{url:"/api/admin/action-center",id:"dashboardActionSlot",render:renderActionCenter,bind:bindActionCenter}',
         "Array.isArray(item.categories) ? item.categories : []",
         "row.dataset.categories",
         'data-action-filter="urgent"',

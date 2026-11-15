@@ -1099,6 +1099,7 @@ class AppMutationInvalidationTests(unittest.TestCase):
         with self.client.session_transaction() as session:
             session["operator_id"] = 17
         with (
+            patch.object(app_module, "_legacy_business_session_allowed", return_value=True),
             patch.object(app_module, "get_conn", return_value=conn),
             patch.object(
                 app_module,
@@ -1118,6 +1119,7 @@ class AppMutationInvalidationTests(unittest.TestCase):
             if sql.startswith("DELETE FROM operator_buildings") else None
         ))
         with (
+            patch.object(app_module, "_legacy_business_session_allowed", return_value=True),
             patch.object(app_module, "get_conn", return_value=missing),
             patch.object(app_module, "mark_master_stats_invalidated") as marker,
         ):

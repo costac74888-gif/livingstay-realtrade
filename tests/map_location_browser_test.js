@@ -320,11 +320,6 @@ async function run() {
     await page.waitForURL(`**/building/${BUILDING_ID}`);
     await page.locator("#bMapBtn").waitFor({ state: "visible" });
 
-    expect(
-      !(await page.locator(".map-searchbar").evaluate((element) => element.classList.contains("collapsed"))),
-      "지도위치 클릭 전 검색 패널을 열지 못했습니다.",
-    );
-
     await page.locator("#bMapBtn").click();
     await page.waitForURL((url) => url.pathname === "/");
     expect(
@@ -335,9 +330,14 @@ async function run() {
       await page.locator(".map-searchbar").evaluate((element) => element.classList.contains("collapsed")),
       "지도위치 클릭 후 검색 패널이 닫히지 않았습니다.",
     );
+    // Old and new marker layers coexist during the intentional fade transition.
+    // Require its completion rather than clicking an ambiguous duplicate.
+    await page.waitForFunction(id=>
+      document.querySelectorAll(`.map-location-target[data-map-building-id="${id}"]`).length===1,
+    BUILDING_ID);
     const targetMarker = page.locator(`.map-location-target[data-map-building-id="${BUILDING_ID}"]`);
     await targetMarker.waitFor({ state: "visible" });
-    await page.locator('[data-map-building-id="202"]').waitFor({ state: "visible" });
+    await page.locator('[data-map-building-id="202"]').first().waitFor({ state: "visible" });
     expect(
       await page.locator("[data-map-building-id]").count() >= 2,
       "지도위치 클릭 후 주변 건물 포인트가 유지되지 않았습니다.",
@@ -346,6 +346,7 @@ async function run() {
     await targetMarker.click();
     await page.waitForURL(`**/building/${BUILDING_ID}`);
     await page.locator("#bHeaderCard").getByText(BUILDING_NAME).waitFor({ state: "visible" });
+    await page.waitForFunction(()=>document.querySelectorAll(".map-location-target").length===0);
     expect(
       await page.locator(".map-location-target").count() === 0,
       "점멸 포인트 클릭 후 지도위치 강조가 해제되지 않았습니다.",

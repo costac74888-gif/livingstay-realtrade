@@ -104,6 +104,8 @@ async function main() {
   c.markerColor=()=>"#123456";
   await c.loadAuctionMapOverlays();
   assert.equal(c._auctionMapOverlays.length,2,"One grouped box plus independently clickable building point");
+  assert.ok(c._auctionMapOverlays[1].zIndex>c._auctionMapOverlays[0].zIndex,
+    "The transparent box margin must not intercept its building point");
   const groupedHtml=c._auctionMapOverlays[0].content.innerHTML;
   assert.ok(groupedHtml.includes("2건"));
   assert.ok(groupedHtml.includes("생활숙박") && groupedHtml.includes("20평") && groupedHtml.includes("1.8억"),

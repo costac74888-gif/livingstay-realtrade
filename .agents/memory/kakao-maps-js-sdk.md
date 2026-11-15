@@ -3,6 +3,14 @@ name: Kakao Maps JS SDK on Replit
 description: Why the Kakao Maps JS SDK fails to load in the browser even with a valid JS key.
 ---
 
+## Cached SDK startup ordering
+
+Treat the SDK readiness callback as potentially synchronous. Start map initialization only after the current application script has finished initializing its state.
+
+**Why:** With a cached or synchronous SDK, initialization ran while later lexical bindings were still uninitialized. This produced a temporal-dead-zone error and could leave zoom handlers or marker layers only partly initialized, despite a map object already existing.
+
+**How to apply:** Defer initialization through a microtask even inside the SDK-ready callback. Verify both an already-ready SDK and a delayed SDK; checking only that the map object exists misses partial initialization.
+
 - The Kakao Maps JS SDK (`dapi.kakao.com/v2/maps/sdk.js?appkey=...`) validates the request's
   **Referer against the app's registered Web platform domains**. If the domain isn't registered,
   the sdk.js request returns **401 `{"errorType":"AccessDeniedError","message":"domain mismatched!"}`**

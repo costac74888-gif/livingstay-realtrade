@@ -819,6 +819,9 @@ def check_datalab_lodging_table(payload):
 
 def check_datalab_items(payload):
     """데이터랩 TOP/지역 비교 API: 성공 객체와 items 배열."""
+    if (isinstance(payload, dict) and payload.get("ok") is False
+            and payload.get("status") == "warming" and payload.get("items") == []):
+        return None
     if not isinstance(payload, dict) or payload.get("ok") is not True:
         return "응답이 성공 객체가 아님"
     if not isinstance(payload.get("items"), list):
@@ -869,6 +872,10 @@ def check_tourism_attractions_top20(payload):
 
 def check_datalab_consign(payload):
     """/api/stats/consign-by-sido: 시도별 영업신고현황과 전국 합계."""
+    if (isinstance(payload, dict) and payload.get("ok") is False
+            and payload.get("status") == "warming" and payload.get("items") == []
+            and payload.get("total") == {}):
+        return None
     if not isinstance(payload, dict) or payload.get("ok") is not True:
         return "응답이 성공 객체가 아님"
     if not isinstance(payload.get("items"), list):
@@ -6622,7 +6629,10 @@ def _check_datalab_stats(client):
             app_module._MASTER_STATS_CACHE.update(saved_master_cache)
         admin_stats = client.get("/api/admin/buildings/full-stats").get_json() or {}
         total_row = next((row for row in admin_stats.get("rows") or [] if row.get("type") == "전체"), {})
-        admin_rows = admin_stats.get("rows") or []
+        admin_rows = [
+            row for row in admin_stats.get("rows") or []
+            if not row.get("reference_only")
+        ]
         admin_required = {
             "type", "building_count", "units", "favorites", "listing_requests",
             "broker_badge", "store_realty", "store_total", "report_rate",

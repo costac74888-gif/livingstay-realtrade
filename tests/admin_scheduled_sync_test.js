@@ -30,18 +30,16 @@ expect(
 );
 
 expect(
-  admin.includes('id="dsSecScheduled"') &&
-    admin.includes('id="scheduledSyncStages"') &&
-    admin.includes("실패·중단 단계 재시도") &&
-    admin.includes("지금 수집") &&
-    admin.includes("Scheduled Deployment") &&
-    admin.includes('id="manualSyncDetails"') &&
-    admin.includes('id="quotaSummary"') &&
-    admin.includes("function renderQuotaBars(stages)") &&
-    admin.includes("function renderCollectionProgress(stage, visuallyRunning)") &&
-    admin.includes("최근 오류 ${errorLines.length}건") &&
-    admin.includes("앞 수집 완료 후 자동 시작"),
-  "관리자 통합 동기화 카드 또는 수동 보완 접기 영역이 없습니다.",
+  admin.includes('id="dsBoard"') &&
+    admin.includes("ds-board-body") &&
+    admin.includes("/api/admin/datasync-board") &&
+    admin.includes("/api/admin/datasync-board/action") &&
+    admin.includes("function renderDataSyncBoardRow(row)") &&
+    admin.includes("오늘 호출 / 한도") &&
+    admin.includes("마지막 성공") &&
+    admin.includes("다시 실행") &&
+    admin.includes("연결 판단"),
+  "관리자 동기화 현황·한도·실행 조작이 없습니다.",
 );
 
 expect(

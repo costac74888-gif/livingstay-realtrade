@@ -591,6 +591,12 @@ async function run() {
     await mobileOccPlus.scrollIntoViewIfNeeded();
     const mobileOccBox = await mobileOccPlus.boundingBox();
     const touchSession = await page.context().newCDPSession(page);
+    await page.evaluate(()=>{
+      window.__operationOccAtRelease=null;
+      const record=()=>{window.__operationOccAtRelease=Number(document.querySelector("#operationOcc").value)};
+      window.addEventListener("pointerup",record,{capture:true,once:true});
+      window.addEventListener("touchend",record,{capture:true,once:true});
+    });
     await touchSession.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
     await touchSession.send("Input.dispatchTouchEvent", {
       type: "touchStart",
@@ -602,7 +608,8 @@ async function run() {
     await touchSession.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await page.waitForTimeout(250);
     const mobileReleasedOcc = Number(await page.locator("#operationOcc").inputValue());
-    expect(mobileHeldOcc >= 69 && mobileReleasedOcc === mobileHeldOcc,
+    const valueAtRelease=await page.evaluate(()=>window.__operationOccAtRelease);
+    expect(mobileHeldOcc >= 69 && mobileReleasedOcc === valueAtRelease,
       `모바일 실제 터치에서 + 반복·해제가 되지 않았습니다: 66→${mobileHeldOcc}→${mobileReleasedOcc}`);
     await touchSession.send("Emulation.setTouchEmulationEnabled", { enabled: false });
     await touchSession.detach();

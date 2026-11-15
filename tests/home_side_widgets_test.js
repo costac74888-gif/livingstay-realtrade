@@ -191,9 +191,9 @@ expect(
   "홈 순서가 검색영역 최근검색 → 실거래추세 → 실거래목록 → 데이터랩이 아닙니다."
 );
 expect(
-  main.includes('const HS_RECENT_MAX = 5') &&
+  main.includes('const HS_RECENT_MAX = 10') &&
   main.includes(".slice(0, HS_RECENT_MAX)"),
-  "최근검색 화면 표시 개수가 5개로 제한되지 않았습니다."
+  "최근검색 화면 표시 개수가 10개로 제한되지 않았습니다."
 );
 expect(
   css.includes("grid-template-columns:repeat(3,minmax(0,1fr))") &&
@@ -279,7 +279,7 @@ expect(main.includes("function _hygieneBadge") &&
   main.includes('"농어촌민박업":           ["농어촌민박"') &&
   main.includes('"한옥체험업":            ["한옥"'),
   "영업신고 업종별 상세 용도 뱃지가 없습니다.");
-expect(main.includes('class="datalab-head-stack">건물수<small>(시설수)</small>') &&
+expect(main.includes('class="datalab-head-stack">건물수(캠핑시설수)') &&
   main.includes('title="건축물대장 표제부 hoCnt 합계입니다. 생활 외 유형은 신고객실수와 직접 비교하지 않습니다."><span class="datalab-head-stack">호실수<small>(사이트수)</small>') &&
   main.includes('title="현재 정상영업 중인 신고업체 수입니다."><span class="datalab-head-stack">신고업체<small>(정상)</small>') &&
   main.includes('title="생활은 객실 기준, 일반은 업체 기준, 캠핑은 시설 매칭 기준, 그 밖의 유형은 건물 커버리지 기준입니다."><span class="datalab-head-stack">신고율</span>') &&
@@ -303,7 +303,7 @@ expect(main.includes('["일반야영", mergeCampingDetails("general_only")]') &&
   main.includes('["복합·미확인", mergeCampingDetails("confirmed_mixed", "unknown")]') &&
   main.includes("detail.matchedFacilityCount") &&
   main.includes("detail.matchedSiteCount") &&
-  main.includes("return base + campingSubRows + subRows;"),
+  main.includes("return base + tourismSubtypeRows + campingSubRows + subRows;"),
   "캠핑 세부 5개 행에 신고시설·신고사이트 집계가 표시되지 않습니다.");
 expect(main.includes('row.type === "캠핑"') &&
   main.includes("? row.camping_facility_count") &&
@@ -354,6 +354,7 @@ async function verifyForcedConsignRefreshFetchesPastRecentBrowserCache() {
     dataLabActiveKey: null,
     DATA_LAB_CACHE_TTL_MS: 600000,
     DATA_LAB_SURGE_KEY: "visitor_surge",
+    DATA_LAB_LODGING_RANK_KEY: "lodging_rank",
     dataLabResponseCache: new Map([
       ["consign:up", {
         ts: Date.now(),

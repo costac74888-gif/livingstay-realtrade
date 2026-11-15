@@ -205,11 +205,18 @@ window.refreshFavoritesUI = async function(){
 window.addEventListener("livingstay:auth", async function(){
   const openId=window.__openBuildingId;
   if(openId&&typeof renderBuildingPanel==="function"){
+    const auctionContext=window.__auctionPanelContext;
+    const activeTab=document.querySelector('.b-detail-tab[aria-selected="true"]')?.dataset.panel;
+    // 최초 건물 헤더가 아직 도착하지 않았다면 property는 스켈레톤 기본값이다.
+    // 이를 사용자의 탭 선택으로 저장하면 늦은 인증 확인이 공매 진입을 취소한다.
+    const detailTab=auctionContext&&!auctionContext.initialTabApplied
+      ? auctionContext.detailTab||"auctions" : activeTab;
     const card=document.getElementById("bApprovedRosterOperatingBody");
     if(card)card.textContent="계정 이용 상태를 확인하고 있습니다.";
     renderBuildingPanel(openId,{
       ...(window.__auctionPanelContext||{}),
-      detailTab:document.querySelector('.b-detail-tab[aria-selected="true"]')?.dataset.panel
+      fromMap:window.__buildingPanelFromMap===true,
+      detailTab
     });
   }
   await loadServerFavKeys();
@@ -1378,7 +1385,7 @@ function _openBuildingFromMap(b){
   if (currentInfoWindow){ currentInfoWindow.close(); currentInfoWindow = null; }
   history.pushState({ buildingId: b.id }, "", "/building/" + b.id);
   if (typeof gtag === "function") gtag("event", "page_view", { page_path: "/building/" + b.id });
-  renderBuildingPanel(b.id);
+  renderBuildingPanel(b.id,{fromMap:true});
 }
 
 // 거래·매물 합계가 있는 건물의 원형 숫자 배지.
@@ -2705,8 +2712,9 @@ async function loadAuctionMapOverlays(){
         point.style.background=markerColor(building.building_lodging_type || "미분류",building.building_status);
         point.title=`${building.building_name||building.lodging_category||"건물"} 부동산정보`;
         point.setAttribute("aria-label",point.title);
-        point.addEventListener("click",event=>{event.stopPropagation();window.openBuildingDetail(building.master_building_id);});
-        const pointOverlay=new kakao.maps.CustomOverlay({position:pos,content:point,xAnchor:.5,yAnchor:.5,zIndex:79,clickable:true});
+        point.addEventListener("click",event=>{event.stopPropagation();window.openBuildingDetail(building.master_building_id,{fromMap:true});});
+        // The box overlay's transparent bottom margin must not intercept the point.
+        const pointOverlay=new kakao.maps.CustomOverlay({position:pos,content:point,xAnchor:.5,yAnchor:.5,zIndex:81,clickable:true});
         pointOverlay.setMap(kakaoMap);_auctionMapOverlays.push(pointOverlay);
       }
     });
@@ -3115,7 +3123,9 @@ window.toggleFavFromInfo = function(btn){
 //   · SDK가 main.js 실행 전 이미 로드(캐시 히트 등) → __kakaoSdkLoaded 플래그 즉시 확인
 window.__onKakaoSdkLoad = function() {
   if (window.kakao && window.kakao.maps) {
-    kakao.maps.load(initMap);
+    // A cached SDK may call back synchronously while later module state is
+    // still in its temporal dead zone. Finish this script before initializing.
+    kakao.maps.load(()=>Promise.resolve().then(initMap));
   } else {
     console.warn("[MAP] 카카오맵 SDK가 로드되지 않았습니다 — appkey/도메인 등록 상태를 확인하세요.");
   }
@@ -4300,6 +4310,7 @@ function renderDataLabLodging(data){
     <div class="datalab-heading">
       <strong>① 전국 숙박 허가·영업신고 통계</strong><span class="datalab-caption">현재수집 기준</span>
     </div>
+    <p class="datalab-permit-note">‘외국인관광 도시민박업’ 수치는 Airbnb 등록 숙소 수가 아니며, 법적 허가·영업신고 기준입니다. 지역이 0건이어도 해당 지역에 Airbnb 숙소가 없다는 뜻은 아닙니다.</p>
     <div class="datalab-table-wrap">
       <table class="datalab-table">
         <thead><tr><th><span class="datalab-head-stack">구분</span></th><th><span class="datalab-head-stack">건물수(캠핑시설수)</span></th><th title="건축물대장 표제부 hoCnt 합계입니다. 생활 외 유형은 신고객실수와 직접 비교하지 않습니다."><span class="datalab-head-stack">호실수<small>(사이트수)</small></span></th><th title="현재 정상영업 중인 신고업체 수입니다."><span class="datalab-head-stack">신고업체<small>(정상)</small></span></th><th><span class="datalab-head-stack">신고객실수<small>(사이트수)</small></span></th><th title="생활은 객실 기준, 일반은 업체 기준, 캠핑은 시설 매칭 기준, 그 밖의 유형은 건물 커버리지 기준입니다."><span class="datalab-head-stack">신고율</span></th></tr></thead>
@@ -6067,6 +6078,7 @@ async function loadBuildingAuctionPanel(buildingId, building){
     if(!initialized&&(context?.auctionId||context?.tab==="auction")){
       const target=context?.detailTab==="property"?"bTabProperty":context?.detailTab==="operations"?"bTabOperations":"bTabAuctions";
       (document.getElementById(target)||tab)?.click();
+      context.initialTabApplied=true;
       if(target==="bTabAuctions")document.getElementById("bHeaderCard")?.classList.add("is-auction-view");
     }
     initialized=true;
@@ -6995,7 +7007,7 @@ function _startDetailPoll(buildingId){
   _detailPollTimer = setTimeout(poll, INTERVAL);
 }
 
-async function loadBuildingHeader(id){
+async function loadBuildingHeader(id,{fromMap=false}={}){
   const headerCard = document.getElementById("bHeaderCard");
   const signalCard = document.getElementById("bSignalCard");
   const adminCard = document.getElementById("bAdminCard");
@@ -7019,7 +7031,7 @@ async function loadBuildingHeader(id){
   if (kakaoMap && Number.isFinite(detailLat) && Number.isFinite(detailLng)) {
     const targetBuildingId = Number(b.building_id ?? id);
     if (Number.isInteger(targetBuildingId) && targetBuildingId > 0) {
-      setMapLocationTarget(targetBuildingId);
+      if(!fromMap)setMapLocationTarget(targetBuildingId);
       kakaoMap.setLevel(3);
       kakaoMap.setCenter(new kakao.maps.LatLng(detailLat, detailLng));
       const detailMapFilters = Object.assign({}, mapFiltersFromState());
@@ -8659,6 +8671,7 @@ function renderBuildingPanel(id, options={}){
   window.__auctionPanelContext=options.auctionId||options.tab==="auction"?{auctionId:options.auctionId,items:options.items||[],tab:options.tab,detailTab:options.detailTab}:null;
   closeMapSearchbar();
   window.__openBuildingId = Number(id);
+  window.__buildingPanelFromMap=options.fromMap===true;
   _buildingDetailRequestToken += 1;
   clearMapLocationTarget();
   _cancelDetailPoll(); // 이전 건물의 폴링이 살아있으면 즉시 중단
@@ -8732,7 +8745,7 @@ function renderBuildingPanel(id, options={}){
   loadBuildingTrend(id, null);   // null = 완공 가정으로 즉시 API 시작
   loadBuildingTx(id, null);      // 동일
   const requestToken = _buildingDetailRequestToken;
-  loadBuildingHeader(id).then(status => {
+  loadBuildingHeader(id,{fromMap:options.fromMap===true}).then(status => {
     if (!_isActiveBuilding(id, requestToken)) return;
     // 헤더 응답 후 준공전이면 trend/tx를 status 기준으로 덮어씀
     if (status && status !== "완공") {

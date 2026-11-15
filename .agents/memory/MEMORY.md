@@ -26,6 +26,7 @@
 - [Kakao map view tuning](kakao-map-view-tuning.md) — headless screenshot browser blocks dapi.kakao.com SDK; tune center/level via canvas sim with 1px≈2^(L-3)m; CONFIRMED mobile default lat:35.4 lng:127.9 lv13 (속초 이북 끝, 제주 완전 노출, 부산·울산 줌컨트롤 안가림 — 2026-08-07 사용자 승인).
 - [카카오 지도 인쇄 준비](kakao-map-print-readiness.md) — 인쇄 보고서는 tilesloaded 뒤 출력하고 beforeprint가 준비된 지도를 다시 초기화하지 않게 한다.
 - [Map marker layer transitions](map-marker-layer-transitions.md) — any map layer that must fade between zoom modes must be a DOM-backed CustomOverlay; native Kakao Markers cannot animate opacity.
+- [Kakao 오버레이 클릭 영역](kakao-overlay-hit-testing.md) — 표지의 투명한 SDK 래퍼도 아래 건물 포인트의 클릭을 가로챌 수 있으므로 자식 사각형만 비교하지 않는다.
 - [init_db schema-version fast path](initdb-schema-version-fastpath.md) — boot skips all DDL when app_meta.schema_version matches; ANY db.py schema change MUST bump SCHEMA_VERSION or it never applies.
 - [mobile header hamburger](mobile-header-hamburger.md) — header.js: bell(#alertMenu) always visible in .header-actions; nav+auth in .header-menu collapsed to #hamburgerBtn ≤520px; index-only left list-toggle via window.HEADER_LEFT_TOGGLE (toggles .side-panel); notif panel position:fixed ≤520px.
 - [DDL blocked by sync workflows](ddl-blocked-by-sync-workflows.md) — FK DDL on master_buildings queues behind sync workflows' locks AND stalls app boot; kill blocker+waiters, run init_db manually.
@@ -130,3 +131,4 @@
 - [지도 범례 공개 범위](map-legend-visibility.md) — 미분류는 개발·관리자 지도 모드만; 공매 대표값은 목록의 물건 수, 연결 건물은 별도 표시하며 숙박 총계에 더하지 않는다.
 - [건축정보 보강과 완성률](building-detail-coverage-policy.md) — 누락 보강은 기존 정상값을 보존하며, 기본정보 보유율·API 조회 완료·전체 항목 확보를 구분한다.
 - [매물 게시와 양도 분류](listing-channel-target-policy.md) — 게시 방식과 거래 대상은 독립이며 기존 중개의뢰를 공개 매물로 바꾸지 않는다.
+- [원상복구 후 정상화 범위](restoration-normalization-scope.md) — 기존 기능 수정·프리뷰·배포 준비는 승인됐지만 단기임대 재도입과 승인 전 게시·재배포는 금지한다.

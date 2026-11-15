@@ -677,6 +677,9 @@ else:
 _store_key_ok  = bool(os.environ.get("STORE_INFO_SERVICE_KEY", "").strip())
 _bjdong_csv    = os.environ.get("BJDONG_CODE_CSV", "법정동코드_전체자료.zip")
 _bjdong_file_ok = os.path.exists(_bjdong_csv)
+if not _bjdong_file_ok:
+    from address_utils import BjdongMap as _BootBjdongMap
+    _bjdong_file_ok = os.path.isfile(_BootBjdongMap._resolve_path(_bjdong_csv))
 if not _store_key_ok:
     app.logger.warning(
         "[boot] STORE_INFO_SERVICE_KEY 미설정 — 상거래정보 카드가 항상 '준비 중'으로 표시됩니다. "
@@ -736,6 +739,16 @@ def _serve_app_shell(building_id=None, listing_id=None):
 @app.route("/")
 def index():
     return _serve_app_shell()
+
+
+@app.route("/hs2")
+@app.route("/hs2/")
+@app.route("/hs2/<path:retired_path>")
+def retired_short_stay_page(retired_path=""):
+    """복원 전 프리뷰 주소가 남아 있어도 기존 홈으로 돌아간다."""
+    response = redirect("/", code=302)
+    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    return response
 
 
 @app.route("/reset-password")

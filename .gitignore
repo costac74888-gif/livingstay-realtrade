@@ -8,6 +8,7 @@ attached_assets/
 
 # Archives
 *.zip
+/generated-artifacts/
 
 # Python
 __pycache__/

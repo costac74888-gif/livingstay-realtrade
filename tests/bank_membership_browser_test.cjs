@@ -55,7 +55,13 @@ finally:c.close()
       await page.click("[data-login]");
       await page.fill("#authEmail",fixtures.members[index].email);
       await page.fill("#authPassword",fixtures.members[index].password);
+      const loginResponse=page.waitForResponse(r=>r.url().endsWith("/api/auth/login")&&r.request().method()==="POST")
+        .then(async response=>({status:response.status(),data:await response.json()}));
       await page.click("#authSubmit");
+      const loginData=(await loginResponse).data;
+      assert.equal(loginData.ok,true,"Membership login must succeed");
+      await page.waitForTimeout(500);
+      assert.equal(new URL(page.url()).pathname,"/membership","General login must retain membership page");
       await page.locator("#memberDepositor").waitFor();
       const me=async()=>json(await page.request.get(base+"/api/membership/me"));
       assert.equal((await me()).status,"inactive");

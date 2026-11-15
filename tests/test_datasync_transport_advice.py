@@ -208,7 +208,14 @@ class AdviceTests(unittest.TestCase):
             "nice -n 10 python -u backfill_title_info.py --status-key title_info_sync_status --sleep 0.05",
             "nice -n 19 python -u backfill_building_details.py --continuous --batch-limit 1000 --sleep 1.0",
         )
-        self.assertEqual(Path(".replit").read_text(), expected_config)
+        # 복구 후 Run은 프리뷰만 실행하도록 승인되었다. 수집 예약·명령·포트는
+        # 그대로 보존하고 Project의 실행 대상만 앱 하나로 제한한다.
+        import tomllib
+        expected = tomllib.loads(expected_config)
+        actual = tomllib.loads(Path(".replit").read_text())
+        project = next(w for w in expected["workflows"]["workflow"] if w["name"] == "Project")
+        project["tasks"] = [{"task": "workflow.run", "args": "Start application"}]
+        self.assertEqual(actual, expected)
         from datasync_controls import RUN_HANDLERS
         # 전체 app.py를 금지하면 무관한 범례·통계 변경까지 실패한다.
         for path in ("app.py", "auction_service.py"):

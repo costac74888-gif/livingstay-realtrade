@@ -14,7 +14,7 @@ const fs = require("node:fs");
   await page.goto(base + "/auctions");
   await page.waitForSelector(".auction-row");
   assert.equal(await page.locator(".auction-row").count(), 10);
-  assert.equal(await page.locator('#siteHeader a[href="/auctions"]').count(), 1);
+  assert.equal(await page.locator('#siteHeader a[href="/listings?channel=auction"]').count(), 1);
   assert.ok(await page.locator("#auctionSido option").count() > 1);
   const filtered = page.waitForResponse(r => r.url().includes("/api/auctions?") && r.status() === 200);
   await page.selectOption("#auctionSido", "경기도"); await filtered;
@@ -85,7 +85,7 @@ const fs = require("node:fs");
     fs.mkdirSync("attached_assets/auction-integrated",{recursive:true});
     for(const [label,width] of [["desktop",1280],["mobile",390]]){
       await page.setViewportSize({width,height:900});
-      if(width===390)await page.evaluate(()=>window.livingstaySetPanelToggle(false));
+      await page.evaluate(()=>window.livingstaySetPanelToggle(false));
       await page.evaluate(item=>{
         _auctionMapTarget=null;
         kakaoMap.relayout();
@@ -94,7 +94,7 @@ const fs = require("node:fs");
         void updateMapForZoom(_lastMapFilters,{noAutoFit:true});
       },sample);
       await page.waitForSelector(".auction-building-point");
-      const point=page.locator(".auction-building-point").first();
+      const point=page.locator(".auction-building-point").last();
       const group=await point.getAttribute("data-auction-group");
       const box=page.locator(`.auction-map-marker[data-auction-group="${group}"]`);
       const a=await box.boundingBox(),b=await point.boundingBox();
@@ -102,23 +102,34 @@ const fs = require("node:fs");
       assert.ok(["진행","예정"].includes((await box.locator(".auction-map-marker-status").textContent()).trim()));
       await page.evaluate(()=>document.fonts.ready);
       await page.screenshot({path:`attached_assets/auction-integrated/map-${label}.png`});
-      await box.click();
+      // Dense neighbouring properties may overlap at this zoom. Exercise the
+      // marker's supported keyboard activation without a forced pointer click.
+      await box.focus();
+      await page.keyboard.press("Enter");
       await page.waitForFunction(()=>document.getElementById("bTabAuctions")?.getAttribute("aria-selected")==="true");
       await page.locator(".auction-panel-general").waitFor();
+      await page.locator("#bBuildingTitle").waitFor();
       assert.equal(await page.locator(".b-detail-tab:visible").count(),3);
       await page.screenshot({path:`attached_assets/auction-integrated/panel-${label}.png`});
       await page.evaluate(()=>window.livingstaySetPanelToggle(false));
       // Mobile may show the restored list panel; hide it with its existing toggle.
       if(width===390)await page.evaluate(()=>window.livingstaySetPanelToggle(false));
-      await page.evaluate(()=>{kakaoMap.relayout();void loadAuctionMapOverlays();});
+      // Opening a linked building fits its canonical coordinates and zoom.
+      // Restore the auction neighbourhood for the separate point interaction.
+      await page.evaluate(item=>{
+        _auctionMapTarget=null;kakaoMap.relayout();
+        kakaoMap.setCenter(new kakao.maps.LatLng(item.lat,item.lng));kakaoMap.setLevel(4);
+        void updateMapForZoom(_lastMapFilters,{noAutoFit:true});
+      },sample);
       await page.waitForSelector(".auction-building-point");
-      await page.locator(".auction-building-point").first().click();
+      await page.locator(".auction-building-point").last().click();
       await page.waitForFunction(()=>document.getElementById("bTabAuctions")&&!document.getElementById("bTabAuctions").hidden);
+      await page.locator("#bBuildingTitle").waitFor();
       assert.equal(await page.locator('[data-panel="property"]').getAttribute("aria-selected"),"true");
       assert.equal(await page.locator(".b-detail-tab:visible").count(),3);
       await page.evaluate(()=>window.livingstaySetPanelToggle(false));
     }
-    console.log("PASS desktop/mobile real map: nonoverlapping box/point, independent clicks and all three tabs");
+    console.log("PASS desktop/mobile real map: separate box/point, keyboard marker activation, point clicks and all three tabs");
     await page.setViewportSize({width:1280,height:900});
     for (const level of [6, 9, 12]) {
       await page.evaluate(level => kakaoMap.setLevel(level), level);

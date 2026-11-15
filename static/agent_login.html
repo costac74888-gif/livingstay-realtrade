@@ -74,6 +74,9 @@
       return fallback;
     }
 
+    const requestedNext = new URLSearchParams(window.location.search).get("next");
+    const nextTarget = safeRedirect(requestedNext, "");
+
     function showContexts(contexts) {
       picker.innerHTML = "";
       picker.hidden = false;
@@ -112,7 +115,7 @@
           if (!response.ok || !result.ok) {
             throw new Error(result.message || "사무소 선택에 실패했습니다. 다시 시도해주세요.");
           }
-          window.location.href = safeRedirect(result.redirect, "/agent/dashboard");
+          window.location.href = nextTarget || safeRedirect(result.redirect, "/agent/dashboard");
         } catch (error) {
           showMessage(error.message || "네트워크 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
           busy = false;
@@ -148,7 +151,7 @@
           return;
         }
         if (res.ok && data.ok) {
-          window.location.href = safeRedirect(data.redirect, "/agent/dashboard");
+          window.location.href = nextTarget || safeRedirect(data.redirect, "/agent/dashboard");
           return;
         }
         const code = String(data.code || data.error || "").toLowerCase();

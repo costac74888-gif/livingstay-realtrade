@@ -12,6 +12,7 @@ address_utils.py — 주소 변환 유틸 2가지
 """
 
 import csv
+import json
 import os
 import re
 import zipfile
@@ -153,8 +154,21 @@ class BjdongMap:
     @staticmethod
     def _resolve_path(path: str) -> str:
         """code.go.kr에서 받은 파일이 .zip 그대로여도 자동으로 압축을 풀어서 .txt 경로를 반환한다."""
+        # ZIP은 배포에서 제외되지만 함께 보관한 원본 TXT는 Git으로 관리한다.
+        # 기본 자료 이름에만 적용하여 잘못 지정한 사용자 경로는 숨기지 않는다.
+        if not os.path.exists(path) and path in {
+            "법정동코드_전체자료.zip", "법정동코드 전체자료.csv",
+        }:
+            from pathlib import Path
+            candidates = sorted(
+                (Path(__file__).resolve().parent / "법정동코드_전체자료_extracted").glob("*.txt")
+            )
+            if len(candidates) == 1:
+                return str(candidates[0])
         if not path.lower().endswith(".zip"):
             return path
+        if not os.path.isfile(path):
+            raise FileNotFoundError(path)
         extract_dir = path[:-4] + "_extracted"
         os.makedirs(extract_dir, exist_ok=True)
         with zipfile.ZipFile(path) as zf:
@@ -180,6 +194,16 @@ class BjdongMap:
                     continue
                 rows.append((code, name, code[:5], code[5:10]))
         self._rows = rows
+        # 건축HUB 원장은 행정개편 전 시군구 코드를 보존한다. 현재 코드가 이미
+        # 있는 지역은 덮어쓰지 않고, 공식 구코드 자료에만 있는 지역을 보완한다.
+        legacy_path = os.path.join(os.path.dirname(__file__), "bjdong_codes.json")
+        if os.path.isfile(legacy_path):
+            with open(legacy_path, encoding="utf-8") as f:
+                legacy = json.load(f)
+            current_sgg = {sgg for _, _, sgg, _ in rows}
+            for code, name in legacy["dongs"]:
+                if code[:5] not in current_sgg:
+                    rows.append((code, name, code[:5], code[5:]))
 
         # 시군구 행(bjdongCd='00000') — 시도 전체 placeholder(sggCd가 '000'으로 끝남) 제외
         sgg_rows = [(sgg, name) for (_, name, sgg, bj) in rows
