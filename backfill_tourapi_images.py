@@ -43,6 +43,32 @@ class ProviderReferenceChanged(RuntimeError):
     """사진 조회 중 정확 주소의 TourAPI 콘텐츠 ID가 변경됨."""
 
 
+def claim_standalone_run(status_key, run_id):
+    """Explicit CLI reservation; a live admin or CLI owner always wins."""
+    initial = {
+        "state": "running", "run_id": run_id,
+        "started_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+        "finished_at": None, "error": None,
+    }
+    conn = get_conn()
+    cur = conn.cursor()
+    try:
+        cur.execute("""
+            INSERT INTO app_meta(key,value,updated_at) VALUES(%s,%s,NOW())
+            ON CONFLICT(key) DO UPDATE
+              SET value=EXCLUDED.value,updated_at=NOW()
+            WHERE app_meta.value::jsonb->>'state' IS DISTINCT FROM 'running'
+               OR app_meta.updated_at<NOW()-INTERVAL '5 minutes'
+            RETURNING key
+        """, (status_key, json.dumps(initial, ensure_ascii=False)))
+        claimed = bool(cur.fetchone())
+        conn.commit()
+        return claimed
+    finally:
+        cur.close()
+        conn.close()
+
+
 def _load_progress(cur):
     cur.execute("SELECT value FROM app_meta WHERE key=%s", (PROGRESS_KEY,))
     row = cur.fetchone()
@@ -375,7 +401,12 @@ def main():
     parser.add_argument("--status-key", required=True)
     parser.add_argument("--run-id", required=True)
     parser.add_argument("--sleep", type=float, default=0.2)
+    parser.add_argument("--claim", action="store_true",
+                        help="독립 실행에서만 상태를 원자적으로 예약; 실행 중인 작업은 가로채지 않음")
     args = parser.parse_args()
+    if args.claim and not claim_standalone_run(args.status_key, args.run_id):
+        print("[TourAPI 사진] 다른 사진 수집이 실행 중이므로 시작하지 않습니다.", flush=True)
+        raise SystemExit(75)
     status = _read_status(args.status_key) or {}
     if (
         status.get("run_id") != args.run_id

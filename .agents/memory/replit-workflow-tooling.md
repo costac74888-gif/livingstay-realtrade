@@ -3,6 +3,14 @@ name: Replit workflow tooling quirks
 description: Non-obvious workflow lifecycle and isolated mockup-preview routing behaviors.
 ---
 
+- `configureWorkflow` can append the edited workflow to `Project`'s Run sequence
+  even with `autoStart:false`; this is separate from whether it starts immediately.
+  **Why:** changing a batch command unexpectedly made preview startup include
+  production collection, despite the project's preview-only Run boundary.
+  **How to apply:** inspect the resulting Project tasks after workflow edits,
+  restore the preview-only sequence through validated configuration replacement,
+  and keep a regression check for that boundary. Preserve unrelated schedules.
+
 - `configureWorkflow({autoStart:false})` on an already-running workflow does NOT stop the
   running process. It only reconfigures the definition; the current run keeps going.
   **How to apply:** to actually STOP a running workflow, call `removeWorkflow` (it stops +

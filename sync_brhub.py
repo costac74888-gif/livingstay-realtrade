@@ -286,7 +286,7 @@ def run(args, status_key=None, run_id=None):
         print(f"오늘 호출 {_combined_calls_today(cur)}회(메인+재수집 합산) — 일일캡({args.daily_cap}) 도달, 내일 재실행하세요.")
         cur.close()
         conn.close()
-        return False, 0, 0, prog["calls_today"]
+        return False, 0, 0, prog["calls_today"], "daily_cap"
 
     triple, roads, jibuns = _load_existing_keys(cur)
     print(f"[시작] 법정동 {prog['idx']}/{len(dongs)}부터, 오늘 호출 {prog['calls_today']}/{args.daily_cap}, "

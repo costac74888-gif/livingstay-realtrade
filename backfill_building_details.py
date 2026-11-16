@@ -93,14 +93,16 @@ def run(args):
     threading.Thread(target=heartbeat, daemon=True).start()
     state = _read_status(args.status_key) or {}
     state.update(mode="details", stages={s: {"ok": 0, "empty": 0, "failed": 0} for s in STAGES})
-    bjd = BjdongMap("법정동코드_전체자료.zip")
-    ids = [int(s) for s in args.ids.split(",")] if args.ids else None
     counts = {"processed": 0, "ok": 0, "empty": 0, "err": 0, "skip": 0}
     after = 0
     today = korea_today()
     day_processed = 0
     failures = dict.fromkeys(STAGES, 0)
     try:
+        # Setup failures must also close the lease instead of leaving a dead
+        # runner displayed as running indefinitely.
+        bjd = BjdongMap("법정동코드_전체자료.zip")
+        ids = [int(s) for s in args.ids.split(",")] if args.ids else None
         while True:
             if not still_owner(args.status_key, run_id):
                 return
@@ -109,6 +111,8 @@ def run(args):
                 failures = dict.fromkeys(STAGES, 0)
             if day_processed >= args.batch_limit:
                 state.update(counts, provider_state="daily_batch_limit")
+                if not args.continuous:
+                    state.update(state="paused", stop_reason="daily_cap", completed=False)
                 _write_status(args.status_key, state, run_id)
                 if not args.continuous:
                     break
@@ -142,6 +146,8 @@ def run(args):
                     result = enrich(row["id"], bjd, purpose="batch", allowed_stages=eligible)
                 except QuotaExhausted:
                     state.update(counts, provider_state="quota_wait")
+                    if not args.continuous:
+                        state.update(state="waiting_quota", stop_reason="daily_cap", completed=False)
                     _write_status(args.status_key, state, run_id)
                     if not args.continuous:
                         return
@@ -180,7 +186,10 @@ def run(args):
                     break
                 time.sleep(args.sleep)
         if any(failures[s] >= 3 for s in STAGES):
-            state["warning"] = "일부 API 연속 실패로 해당 단계는 보류했습니다."
+            state.update(
+                state="partial", completed=False, stop_reason="consecutive_errors",
+                warning="일부 API 연속 실패로 해당 단계는 보류했습니다.",
+            )
     except Exception as exc:
         state.update(state="failed", error=type(exc).__name__ + ": 상세 수집 중단")
         raise
@@ -189,7 +198,8 @@ def run(args):
         # Never let an expired runner overwrite the new owner's finish status.
         if still_owner(args.status_key, run_id):
             state.update(counts, finished_at=datetime.now().isoformat())
-            state["state"] = "failed" if state.get("state") == "failed" else "done"
+            if state.get("state") not in ("failed", "paused", "waiting_quota", "partial"):
+                state["state"] = "partial" if counts["err"] else "done"
             _write_status(args.status_key, state, run_id)
 
 
