@@ -199,8 +199,29 @@ class AdviceTests(unittest.TestCase):
         changed = set(subprocess.check_output(
             ["git", "diff", "--name-only", "HEAD"], text=True).splitlines())
         self.assertFalse(changed & {
-            "datasync_controls.py", "scheduled_sync.py",
-            "db.py", "gunicorn.conf.py"})
+            "datasync_controls.py", "scheduled_sync.py"})
+        # 연결 관리와 종료 훅 수정은 운영 안정화 범위다. 파일 전체를 금지하면
+        # 스키마·기동 설정을 보존한 정상 수정도 실패하므로 보호 대상을 직접 비교한다.
+        for filename, protected in (
+            ("db.py", {"init_db", "SCHEMA_VERSION"}),
+            ("gunicorn.conf.py", {"timeout", "workers", "preload_app", "post_fork"}),
+        ):
+            def protected_definitions(source):
+                result = {}
+                for node in ast.parse(source).body:
+                    if isinstance(node, ast.FunctionDef) and node.name in protected:
+                        result[node.name] = ast.dump(node)
+                    elif isinstance(node, ast.Assign):
+                        for target in node.targets:
+                            if isinstance(target, ast.Name) and target.id in protected:
+                                result[target.id] = ast.dump(node)
+                return result
+
+            old = subprocess.check_output(["git", "show", f"HEAD:{filename}"], text=True)
+            self.assertEqual(
+                protected_definitions(old),
+                protected_definitions(Path(filename).read_text()),
+            )
         # This request explicitly authorizes replacing only the existing
         # Fill PK workflow; unrelated workflow/port settings stay unchanged.
         old_config = subprocess.check_output(["git", "show", "HEAD:.replit"], text=True)

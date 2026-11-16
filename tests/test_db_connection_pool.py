@@ -49,7 +49,7 @@ class ConnectionPoolTests(unittest.TestCase):
             conn.close()  # 기존 호출부 호환 경로
 
         pool_class.assert_called_once()
-        raw.rollback.assert_called_once_with()
+        self.assertEqual(raw.rollback.call_count, 2)  # liveness + release
         pool.putconn.assert_called_once_with(raw, close=False)
         raw.close.assert_not_called()
 
@@ -112,12 +112,12 @@ class ConnectionPoolTests(unittest.TestCase):
 
     def test_failed_rollback_discards_connection(self):
         raw = self._raw_connection()
-        raw.rollback.side_effect = RuntimeError("broken connection")
         pool = MagicMock()
         pool.getconn.return_value = raw
 
         with patch("db.ThreadedConnectionPool", return_value=pool):
             conn = db.get_conn()
+            raw.rollback.side_effect = RuntimeError("broken connection")
             db.release_conn(conn)
 
         pool.putconn.assert_called_once_with(raw, close=True)
@@ -178,8 +178,16 @@ class _ClusterCursor:
     def execute(self, _sql, _params=None):
         self.executed = True
         self.sql = _sql
+        if _sql == "SELECT 1":
+            return
         if self.pool.fail_sql:
             raise RuntimeError("simulated cluster SQL failure")
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        self.close()
 
     def fetchall(self):
         if "FROM tourism_stats" in self.sql:
@@ -209,7 +217,7 @@ class _ClusterCursor:
         self.close_count += 1
         if self.close_count > 1:
             raise AssertionError("cluster cursor was closed more than once")
-        if self.pool.cursor_close_failures:
+        if self.pool.cursor_close_failures and self.sql != "SELECT 1":
             self.pool.cursor_close_failures -= 1
             raise RuntimeError("simulated cluster cursor close failure")
 
@@ -298,7 +306,7 @@ class ClusterConnectionCleanupTests(unittest.TestCase):
         self.assertEqual(pool.put_count, 1)
         self.assertEqual(pool.checked_out, 0)
         self.assertEqual(pool.connection.cursors[0].close_count, 1)
-        self.assertEqual(pool.connection.rollback_count, 1)
+        self.assertEqual(pool.connection.rollback_count, 2)
 
     def test_sql_error_closes_cursor_and_returns_connection_once(self):
         pool = _BoundedClusterPool(fail_sql=True)
@@ -310,7 +318,7 @@ class ClusterConnectionCleanupTests(unittest.TestCase):
         self.assertEqual(pool.put_count, 1)
         self.assertEqual(pool.checked_out, 0)
         self.assertEqual(pool.connection.cursors[0].close_count, 1)
-        self.assertEqual(pool.connection.rollback_count, 1)
+        self.assertEqual(pool.connection.rollback_count, 2)
 
     def test_cursor_close_failure_returns_connection_before_request_teardown(self):
         pool = _BoundedClusterPool(cursor_close_failures=1)
@@ -358,7 +366,7 @@ class ClusterConnectionCleanupTests(unittest.TestCase):
         self.assertEqual(pool.checked_out, 0)
         self.assertEqual(pool.peak_checked_out, 1)
         self.assertTrue(all(cursor.close_count == 1 for cursor in pool.connection.cursors))
-        self.assertEqual(pool.connection.rollback_count, 8)
+        self.assertEqual(pool.connection.rollback_count, 16)
 
     def test_cluster_request_keeps_reserved_connection_when_stats_refresh_is_deferred(self):
         """연결 1개 풀에서는 통계가 지도 검색용 마지막 연결을 빌리지 않는다."""
@@ -500,7 +508,7 @@ class ClusterConnectionCleanupTests(unittest.TestCase):
                 patch.dict(os.environ, {"DB_POOL_MINCONN": "1", "DB_POOL_MAXCONN": "1"}),
                 patch("db.ThreadedConnectionPool", return_value=pool),
                 patch.object(app_module, "_master_stats_schedule_revalidation", return_value=False),
-                patch.object(app_module.time, "sleep", side_effect=StopIteration),
+                patch.object(app_module._MASTER_STATS_STOPPING, "wait", side_effect=StopIteration),
             ):
                 with self.assertRaises(StopIteration):
                     app_module._master_stats_background_loop()

@@ -23226,7 +23226,17 @@ _MASTER_STATS_SCHEDULE_LOCK = threading.Lock()
 _MASTER_STATS_REBUILDING = threading.local()
 _MASTER_STATS_REVALIDATION_PENDING = False
 _MASTER_STATS_NEEDS_REFRESH = threading.Event()
+_MASTER_STATS_STOPPING = threading.Event()
 _MASTER_STATS_INVALIDATION_STATE = {"checked_at": 0.0, "token": None}
+
+
+class _MasterStatsStopping(RuntimeError):
+    """워커 종료 중 새 집계를 예약하거나 불완전한 캐시를 발행하지 않는다."""
+
+
+def _master_stats_check_running():
+    if _MASTER_STATS_STOPPING.is_set():
+        raise _MasterStatsStopping("master statistics worker is stopping")
 
 
 def _master_stats_is_rebuilding():
@@ -23335,12 +23345,15 @@ def _master_stats_build_section(name, builder):
     sections = {}
     previous_rebuilding = _master_stats_is_rebuilding()
     try:
+        _master_stats_check_running()
         # Flask 앱 컨텍스트와 재빌드 플래그는 작업 스레드에 자동 전파되지 않는다.
         # 둘 다 여기서 준비해야 내부 통계 API가 마스터 캐시를 재귀 호출하지 않는다.
         with app.app_context():
             _MASTER_STATS_REBUILDING.active = True
             with background_connection_priority():
                 _master_stats_add_section(data, sections, name, builder)
+    except _MasterStatsStopping:
+        raise
     except Exception as exc:
         app.logger.exception("[master-stats] %s worker failed", name)
         sections[name] = {"status": "error", "error": str(exc)[:240]}
@@ -23351,6 +23364,7 @@ def _master_stats_build_section(name, builder):
 
 def _master_stats_add_parallel_sections(data, sections, specs):
     """독립적인 통계 섹션을 함께 계산하되 결과 반영은 호출 스레드에서 직렬화한다."""
+    _master_stats_check_running()
     # 통계 작업은 DB 풀에 예약된 백그라운드 예산 안에서만 동시에 시작한다.
     # 예산이 0인 작은 풀에서는 한 작업이 즉시 deferred가 되어 사용자 요청을
     # 기다리게 하지 않는다.
@@ -23359,10 +23373,18 @@ def _master_stats_add_parallel_sections(data, sections, specs):
         max_workers=worker_limit,
         thread_name_prefix="master-stats",
     ) as executor:
-        futures = [
-            executor.submit(_master_stats_build_section, name, builder)
-            for name, builder in specs
-        ]
+        futures = []
+        for name, builder in specs:
+            _master_stats_check_running()
+            try:
+                futures.append(executor.submit(_master_stats_build_section, name, builder))
+            except RuntimeError as exc:
+                # Python은 일반 atexit보다 먼저 executor의 접수를 중단한다.
+                # 종료 중인 경우만 중단하고 일반 계산 오류는 숨기지 않는다.
+                if "shutdown" not in str(exc):
+                    raise
+                _MASTER_STATS_STOPPING.set()
+                raise _MasterStatsStopping("statistics executor is shutting down") from exc
         for future in futures:
             name, result, section = future.result()
             sections[name] = section
@@ -23372,6 +23394,7 @@ def _master_stats_add_parallel_sections(data, sections, specs):
 
 def _rebuild_master_stats(*, force=False):
     """통계 원본을 단계별 병렬 재계산하고 섹션별 성공 여부를 남긴다."""
+    _master_stats_check_running()
     with _MASTER_STATS_LOCK:
         if not force and _master_stats_cache_is_valid():
             return _MASTER_STATS_CACHE
@@ -23448,6 +23471,7 @@ def _rebuild_master_stats(*, force=False):
             if section.get("status") == "error" and name in previous_data:
                 data[name] = previous_data[name]
 
+        _master_stats_check_running()
         _MASTER_STATS_CACHE.update({
             "ts": time.time(),
             "data": data,
@@ -23463,6 +23487,8 @@ def _master_stats_schedule_revalidation():
     # 재계산 잠금은 전국 집계가 끝날 때까지 유지된다. 요청 경로의 예약은
     # 별도의 짧은 잠금으로 보호해 진행 중인 재계산을 기다리지 않는다.
     with _MASTER_STATS_SCHEDULE_LOCK:
+        if _MASTER_STATS_STOPPING.is_set():
+            return False
         if _MASTER_STATS_REVALIDATION_PENDING:
             return False
         _MASTER_STATS_REVALIDATION_PENDING = True
@@ -23471,12 +23497,15 @@ def _master_stats_schedule_revalidation():
     def revalidate():
         global _MASTER_STATS_REVALIDATION_PENDING
         try:
+            _master_stats_check_running()
             with app.app_context():
                 # 섹션 계산뿐 아니라 캐시 발행 시 무효화 토큰을 읽는 DB 작업도
                 # 지도 등 사용자 요청용 마지막 연결을 빌리지 않게 한다.
                 with background_connection_priority():
                     _rebuild_master_stats(force=True)
             app.logger.info("[master-stats] stale cache revalidated")
+        except _MasterStatsStopping:
+            app.logger.info("[master-stats] refresh stopped with worker shutdown")
         except Exception:
             # _rebuild_master_stats는 섹션별 실패를 자체 기록하지만, 스레드
             # 바깥의 예외도 다음 폴링에서 재시도할 수 있도록 pending을 해제한다.
@@ -23533,7 +23562,7 @@ def _master_stats_background_loop():
     계산한다. 배포 직후 워커마다 전국 통계를 동시에 만들면 콜드스타트 중
     CPU·메모리·DB를 잠식해 홈 요청까지 타임아웃될 수 있기 때문이다.
     """
-    while True:
+    while not _MASTER_STATS_STOPPING.is_set():
         try:
             # app_meta 무효화 표식 조회도 공유 풀을 사용한다. 이 루프는 사용자
             # 요청과 경쟁하는 백그라운드 작업이므로 마지막 연결은 항상 남긴다.
@@ -23552,7 +23581,7 @@ def _master_stats_background_loop():
                         app.logger.info("[master-stats] background refresh %s", reason)
         except Exception:
             app.logger.exception("[master-stats] background refresh failed")
-        time.sleep(_MASTER_STATS_BACKGROUND_POLL)
+        _MASTER_STATS_STOPPING.wait(_MASTER_STATS_BACKGROUND_POLL)
 
 
 def _master_stats_warm_then_loop():
@@ -23569,6 +23598,11 @@ def start_master_stats_worker():
     )
     worker_thread.start()
     return worker_thread
+
+
+def stop_master_stats_worker():
+    """Gunicorn 종료 훅에서 호출해 통계 예약과 후속 단계 실행을 중단한다."""
+    _MASTER_STATS_STOPPING.set()
 
 
 GENERAL_LODGING_SUB_TYPES = GENERAL_LODGING_SUBTYPE_ORDER

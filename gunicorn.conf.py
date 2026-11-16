@@ -6,6 +6,13 @@ workers = 2
 preload_app = True
 
 
+def worker_exit(server, worker):
+    """인터프리터가 executor를 닫기 전에 통계 작업의 추가 예약을 막는다."""
+    from app import stop_master_stats_worker
+
+    stop_master_stats_worker()
+
+
 def post_fork(server, worker):
     """Start each fork's private cache worker without blocking worker readiness."""
     from app import (

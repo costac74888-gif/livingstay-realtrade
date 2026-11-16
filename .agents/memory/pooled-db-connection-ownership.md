@@ -17,3 +17,15 @@ lease.
 alone. A legacy fallback may release only when its unique per-checkout token still owns
 the registry entry. Keep the pool process-local and fork-safe, and use an explicit
 `try/finally` or the connection context manager whenever a new checkout path is introduced.
+
+Reconnect/retry belongs before a lease reaches application SQL, not around arbitrary
+queries or commits. Background query/lock deadlines must be transaction-local and
+must not carry into the next foreground lease.
+
+**Why:** losing a commit reply does not prove the write failed; replaying it can
+duplicate a listing, payment, or notification. A statistics deadline must not
+silently change unrelated user transactions.
+
+**How to apply:** discard a failed pre-check connection with bounded replacement,
+propagate failures after handoff, and roll back the pre-check before user work.
+Keep background deadlines local and test both successful cleanup and setup failures.

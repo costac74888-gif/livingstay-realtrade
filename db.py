@@ -197,6 +197,12 @@ def _get_connection_pool():
             maxconn=maxconn,
             dsn=database_url,
             cursor_factory=psycopg2.extras.RealDictCursor,
+            connect_timeout=5,
+            keepalives=1,
+            keepalives_idle=30,
+            keepalives_interval=10,
+            keepalives_count=3,
+            tcp_user_timeout=15000,
         )
         # 저우선순위 작업은 사용자 요청용 연결 하나를 반드시 남긴다.
         background_limit = min(
@@ -216,6 +222,34 @@ def _get_connection_pool():
         return _connection_pool
 
 
+def _checkout_live_connection(pool):
+    """사용자 SQL을 실행하기 전에만 끊긴 연결을 한 번 교체한다.
+
+    업무 SQL이나 커밋은 재실행하지 않는다. 따라서 결과가 불확실한 쓰기를
+    중복 반영하지 않으며, 확인용 SELECT의 트랜잭션도 호출자에게 넘기지 않는다.
+    """
+    for attempt in range(2):
+        raw = pool.getconn()
+        try:
+            if raw.closed:
+                raise psycopg2.InterfaceError("pooled connection is closed")
+            with raw.cursor() as cursor:
+                cursor.execute("SELECT 1")
+            raw.rollback()
+            return raw
+        except Exception as exc:
+            try:
+                pool.putconn(raw, close=True)
+            except Exception:
+                raw.close()
+                raise
+            if attempt or not isinstance(
+                exc, (psycopg2.InterfaceError, psycopg2.OperationalError)
+            ):
+                raise
+            _logger.info("대여 전 끊긴 DB 연결을 폐기하고 새 연결로 교체합니다.")
+
+
 def get_conn():
     """
     현재 프로세스의 PostgreSQL 연결 풀에서 연결 하나를 대여한다.
@@ -233,7 +267,7 @@ def get_conn():
             )
 
     try:
-        raw_connection = pool.getconn()
+        raw_connection = _checkout_live_connection(pool)
     except PoolError:
         _release_background_slot(background_slot)
         if background:
@@ -251,15 +285,30 @@ def get_conn():
         _logger.error("DB 연결 풀에서 연결 대여 실패", exc_info=True)
         raise
 
+    try:
+        if background:
+            # 통계 쿼리나 잠금이 무기한 연결을 점유하지 않게 한다.
+            # LOCAL 설정은 commit/rollback 때 사라져 다음 사용자에게 전파되지 않는다.
+            with raw_connection.cursor() as cur:
+                cur.execute("SET LOCAL statement_timeout = '45s'")
+                cur.execute("SET LOCAL lock_timeout = '3s'")
+        if os.environ.get("DISABLE_ADMIN_NOTIFICATION_ENQUEUE", "").strip().lower() in {
+            "1", "true", "yes",
+        }:
+            # 자동검사의 알림 차단 설정 실패 시에도 대여분과 슬롯을 회수한다.
+            with raw_connection.cursor() as cur:
+                cur.execute("SET app.disable_admin_notifications = 'on'")
+    except Exception:
+        try:
+            pool.putconn(raw_connection, close=True)
+        except Exception:
+            raw_connection.close()
+            raise
+        finally:
+            _release_background_slot(background_slot)
+        raise
     conn = _PooledConnection(raw_connection)
     conn._background_slot = background_slot
-    if os.environ.get("DISABLE_ADMIN_NOTIFICATION_ENQUEUE", "").strip().lower() in {
-        "1", "true", "yes",
-    }:
-        # 자동검사가 실제 신청 테이블에 fixture를 넣어도 관리자 수신함을 오염시키지
-        # 않도록 이 DB 세션에서만 트리거 enqueue를 끈다.
-        with raw_connection.cursor() as cur:
-            cur.execute("SET app.disable_admin_notifications = 'on'")
     with _connection_pool_lock:
         _borrowed_connections[id(raw_connection)] = (pool, os.getpid(), conn._lease_token)
     _track_request_connection(conn)

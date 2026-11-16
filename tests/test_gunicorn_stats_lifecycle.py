@@ -29,6 +29,13 @@ def _load_gunicorn_config():
 
 
 class GunicornStatsLifecycleTests(unittest.TestCase):
+    def test_worker_exit_stops_statistics_before_interpreter_shutdown(self):
+        config = _load_gunicorn_config()
+        stop = Mock()
+        with patch.dict(sys.modules, {"app": SimpleNamespace(stop_master_stats_worker=stop)}):
+            config.worker_exit(SimpleNamespace(log=Mock()), SimpleNamespace(pid=12345))
+        stop.assert_called_once_with()
+
     def test_post_fork_starts_async_stats_worker_without_sync_rebuild(self):
         config = _load_gunicorn_config()
         start_worker = Mock()
@@ -84,7 +91,7 @@ class GunicornStatsLifecycleTests(unittest.TestCase):
             })
             with (
                 patch.object(app_module, "_master_stats_schedule_revalidation") as schedule,
-                patch.object(app_module.time, "sleep", side_effect=StopLoop),
+                patch.object(app_module._MASTER_STATS_STOPPING, "wait", side_effect=StopLoop),
                 self.assertRaises(StopLoop),
             ):
                 app_module._master_stats_background_loop()
