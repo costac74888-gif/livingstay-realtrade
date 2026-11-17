@@ -4221,7 +4221,9 @@ function paintDataLabTourismMap(data, key){
 
 function renderDataLabLodging(data){
   const rows = Array.isArray(data.rows) ? data.rows : [];
-  if (!rows.length) return '<div class="side-empty">전국 숙박업 통계가 없습니다.</div>';
+  const warming = data.status === "warming";
+  if (!rows.length) return `<div class="side-empty">${warming ? "영업신고 통계를 집계 중입니다. 잠시 후 자동으로 갱신됩니다." : "전국 숙박업 통계가 없습니다."}</div>`;
+  const reportNumber = value => warming || value == null ? "-" : dataLabNum(value);
   const roomRateTypes = new Set(["생활"]);
   const buildingCoverageTypes = new Set(["관광", "에어비앤비", "농어촌민박", "캠핑", "한옥", "복합"]);
   const rateTitle = row => {
@@ -4247,7 +4249,7 @@ function renderDataLabLodging(data){
         : null;
       return merged;
     };
-    const campingSubRows = row.type === "캠핑"
+    const campingSubRows = row.type === "캠핑" && !warming
       ? [
           ["일반야영", mergeCampingDetails("general_only")],
           ["자동차야영", mergeCampingDetails("auto_only")],
@@ -4271,7 +4273,7 @@ function renderDataLabLodging(data){
       ? row.camping_site_count
       : row.units;
     const displayType = lodgingLabelKo(row.type);
-    const tourismSubtypeRows = row.type === "관광"
+    const tourismSubtypeRows = row.type === "관광" && !warming
       ? (Array.isArray(row.sub_rows || row.legal_subtypes || row.tourism_legal_subtypes || row.tourism_sub_rows || row.legal_subtype_rows)
         ? (row.sub_rows || row.legal_subtypes || row.tourism_legal_subtypes || row.tourism_sub_rows || row.legal_subtype_rows)
         : Object.entries(row.legal_subtypes || row.tourism_legal_subtypes || {}).map(([name, values]) => ({ name, ...(values || {}) }))).map(sub => {
@@ -4282,7 +4284,7 @@ function renderDataLabLodging(data){
            return `<tr class="datalab-sub-row datalab-breakdown-row" data-lodging-breakdown-row="tourism" hidden><td class="datalab-sub-name">${escapeHtml(label)}</td><td>${dataLabNum(buildings)}</td><td>-</td><td>${dataLabNum(businesses)}</td><td>${dataLabNum(rooms)}</td><td>-</td></tr>`;
         }).join("")
       : "";
-    const subRows = row.type === "관광" ? "" : (row.sub_rows || []).map(sub => `
+    const subRows = row.type === "관광" || warming ? "" : (row.sub_rows || []).map(sub => `
       <tr class="datalab-sub-row datalab-breakdown-row" data-lodging-breakdown-row="general" hidden>
         <td class="datalab-sub-name">${escapeHtml(sub.type)}</td>
         <td>${dataLabNum(sub.building_count)}</td>
@@ -4298,11 +4300,11 @@ function renderDataLabLodging(data){
     const base = `
       <tr class="${breakdownKind ? "datalab-lodging-breakdown" : ""}">
         <td>${breakdownKind ? `<button type="button" class="datalab-row-toggle" data-lodging-collapse="${breakdownKind}" data-lodging-label="${escapeHtml(displayType)}" aria-expanded="false" aria-label="${escapeHtml(displayType)} 세부항목 보기"><span class="datalab-collapse-label" aria-hidden="true"></span></button>` : ""}${escapeHtml(displayType)}</td>
-        <td>${dataLabNum(displayedBuildingCount)}</td>
-        <td>${dataLabNum(displayedUnits)}</td>
-        <td>${dataLabNum(row.biz_count)}</td>
-        <td>${dataLabNum(row.room_count)}</td>
-        <td title="${rateTitle(row)}">${row.report_rate == null ? "-" : `${row.report_rate}%`}</td>
+        <td>${row.type === "캠핑" ? reportNumber(displayedBuildingCount) : dataLabNum(displayedBuildingCount)}</td>
+        <td>${row.type === "캠핑" ? reportNumber(displayedUnits) : dataLabNum(displayedUnits)}</td>
+        <td>${reportNumber(row.biz_count)}</td>
+        <td>${reportNumber(row.room_count)}</td>
+        <td title="${rateTitle(row)}">${warming || row.report_rate == null ? "-" : `${row.report_rate}%`}</td>
       </tr>`;
     return base + tourismSubtypeRows + campingSubRows + subRows;
   }).join("");
@@ -4310,6 +4312,7 @@ function renderDataLabLodging(data){
     <div class="datalab-heading">
       <strong>① 전국 숙박 허가·영업신고 통계</strong><span class="datalab-caption">현재수집 기준</span>
     </div>
+    ${warming ? '<p class="datalab-permit-note" role="status">영업신고 통계를 집계 중입니다. ‘-’는 0건이 아닌 미집계 값이며, 잠시 후 자동으로 갱신됩니다.</p>' : ""}
     <p class="datalab-permit-note">‘외국인관광 도시민박업’ 수치는 Airbnb 등록 숙소 수가 아니며, 법적 허가·영업신고 기준입니다. 지역이 0건이어도 해당 지역에 Airbnb 숙소가 없다는 뜻은 아닙니다.</p>
     <div class="datalab-table-wrap">
       <table class="datalab-table">
@@ -4457,12 +4460,16 @@ function setDataLabActive(key){
     clearInterval(dataLabConsignRefreshTimer);
     dataLabConsignRefreshTimer = null;
   }
-  if (key === "consign") {
+  if (key === "consign" || key === "lodging") {
     dataLabConsignRefreshTimer = setInterval(() => {
       if (document.visibilityState === "visible" && !dataLabFetchController) {
         // 수집 완료 뒤 서버 무효화는 브라우저 Map을 직접 비우지 못하므로,
         // 열린 탭의 30초 폴링은 공통 TTL을 우회해 새 stale 응답을 받아온다.
-        loadDataLab("consign", "up", { background: true, forceRefresh: true });
+        if (key === "consign") {
+          loadDataLab("consign", "up", { background: true, forceRefresh: true });
+        } else {
+          loadDataLab("lodging", "up", { background: true, forceRefresh: true });
+        }
       }
     }, DATA_LAB_CONSIGN_REFRESH_MS);
   }
@@ -4670,7 +4677,7 @@ async function loadDataLab(key, option = "up", {
     tourism_foreign: data => renderDataLabTourism(data, "tourism_foreign"),
     tourism_consume: data => renderDataLabTourism(data, "tourism_consume"),
   };
-  if (!forceRefresh && cached && Date.now() - cached.ts < cacheTtl) {
+  if (!forceRefresh && cached && cached.data.status !== "warming" && Date.now() - cached.ts < cacheTtl) {
     content.innerHTML = renders[key](cached.data);
     bindDataLabControls(content);
     if (DATA_LAB_TOURISM_KEYS.has(key)) {
@@ -4690,8 +4697,18 @@ async function loadDataLab(key, option = "up", {
     const response = await fetch(url, { signal: controller.signal });
     const data = await response.json();
     if (requestId !== dataLabRequestSequence) return;
-    if (!response.ok || !data.ok) throw new Error("datalab request failed");
-    dataLabResponseCache.set(cacheKey, { ts: Date.now(), data });
+    if (!response.ok || (!data.ok && data.status !== "warming")) throw new Error("datalab request failed");
+    // 워커마다 준비 시점이 다르다. 준비 응답을 장기 캐시하지 않고,
+    // 이미 받은 정상 통계도 다른 워커의 준비 응답으로 되돌리지 않는다.
+    if (data.status === "warming") {
+      if (cached && cached.data.ok && cached.data.status !== "warming") {
+        content.innerHTML = renders[key](cached.data);
+        bindDataLabControls(content);
+        return;
+      }
+    } else {
+      dataLabResponseCache.set(cacheKey, { ts: Date.now(), data });
+    }
     content.innerHTML = renders[key](data);
     bindDataLabControls(content);
     if (DATA_LAB_TOURISM_KEYS.has(key)) {

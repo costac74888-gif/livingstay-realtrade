@@ -24354,6 +24354,8 @@ _PUBLIC_LODGING_STATS_FIELDS = ("type", "building_count", "units", "biz_count", 
 
 def _public_lodging_stats_payload(payload: dict) -> dict:
     """관리자용 원본 통계에서 공개 화면에 필요한 최소 컬럼만 추린다."""
+    warming = payload.get("status") == "warming"
+
     def compact_row(row: dict, *, is_sub_row=False) -> dict:
         compact = {
             "type": row.get("type"),
@@ -24362,8 +24364,8 @@ def _public_lodging_stats_payload(payload: dict) -> dict:
                 row.get("linked_building_count", 0) if is_sub_row else 0,
             ),
             "units": None if is_sub_row else row.get("units", 0),
-            "biz_count": row.get("permit_count", 0),
-            "room_count": row.get("room_count", 0),
+            "biz_count": None if warming else row.get("permit_count", 0),
+            "room_count": None if warming else row.get("room_count", 0),
             "report_rate": row.get("report_rate"),
         }
         # 캠핑 행에만 새 집계를 더한다. 기존 소비자는 기존 필드만 읽어도 된다.
@@ -24375,7 +24377,7 @@ def _public_lodging_stats_payload(payload: dict) -> dict:
                 "camping_matched_facility_count", "camping_matched_site_count",
                 "camping_report_rate",
             ):
-                compact[key] = row.get(key, 0)
+                compact[key] = None if warming else row.get(key, 0)
             compact["camping_classification_breakdown"] = dict(
                 row.get("camping_classification_breakdown") or {}
             )

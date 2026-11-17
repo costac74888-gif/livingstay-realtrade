@@ -32,6 +32,30 @@ import sync_lodgings  # noqa: E402
 import sync_permits  # noqa: E402
 
 
+class PublicLodgingWarmingTests(unittest.TestCase):
+    def test_warming_reports_are_unknown_not_zero(self):
+        source = {"ok": True, "status": "warming", "rows": [
+            {"type": "생활", "building_count": 4263, "units": 144499,
+             "permit_count": 0, "room_count": 0},
+            {"type": "캠핑", "building_count": 0},
+        ]}
+        payload = app_module._public_lodging_stats_payload(source)
+        self.assertEqual(payload["status"], "warming")
+        self.assertEqual(payload["rows"][0]["building_count"], 4263)
+        self.assertIsNone(payload["rows"][0]["biz_count"])
+        self.assertIsNone(payload["rows"][0]["room_count"])
+        self.assertIsNone(payload["rows"][1]["camping_facility_count"])
+        self.assertIsNone(payload["rows"][1]["camping_site_count"])
+        self.assertEqual(source["rows"][0]["permit_count"], 0)
+
+    def test_completed_zero_reports_remain_zero(self):
+        payload = app_module._public_lodging_stats_payload({"ok": True, "rows": [
+            {"type": "생활", "permit_count": 0, "room_count": 95040},
+        ]})
+        self.assertEqual(payload["rows"][0]["biz_count"], 0)
+        self.assertEqual(payload["rows"][0]["room_count"], 95040)
+
+
 class FakeConnection:
     def __init__(self, cursor, events=None):
         self._cursor = cursor

@@ -223,7 +223,7 @@ expect(main.includes("const cacheTtl = DATA_LAB_CACHE_TTL_MS;") &&
   "영업신고현황의 공통 브라우저 캐시 TTL 또는 갱신 확인이 없습니다.");
 expect(
   main.includes('loadDataLab("consign", "up", { background: true, forceRefresh: true })') &&
-  main.includes("if (!forceRefresh && cached && Date.now() - cached.ts < cacheTtl)"),
+  main.includes('if (!forceRefresh && cached && cached.data.status !== "warming" && Date.now() - cached.ts < cacheTtl)'),
   "영업신고현황 30초 갱신이 브라우저 캐시를 우회하지 않습니다."
 );
 expect(main.includes("function setDataLabTabLoading") &&
@@ -399,6 +399,66 @@ async function verifyForcedConsignRefreshFetchesPastRecentBrowserCache() {
   });
   expect(fetchCalls === 1, "최근 브라우저 캐시가 있어도 강제 영업신고 갱신이 네트워크 요청을 보내지 않았습니다.");
   expect(content.innerHTML === "영업신고현황:fresh", "강제 영업신고 갱신 결과가 기존 콘텐츠를 대체하지 않았습니다.");
+
+  context.renderDataLabLodging = data => `숙박통계:${data.status || "ready"}`;
+  context.fetch = async () => ({
+    ok: true,
+    json: async () => ({ ok: true, status: "warming", rows: [] }),
+  });
+  await context.runDataLab("lodging");
+  expect(content.innerHTML === "숙박통계:warming", "미집계 응답을 준비 상태로 표시해야 합니다.");
+  expect(!context.dataLabResponseCache.has("lodging:up"), "미집계 응답을 장기 캐시하면 안 됩니다.");
+  context.fetch = async () => ({
+    ok: true,
+    json: async () => ({ ok: true, rows: [{ biz_count: 100 }] }),
+  });
+  await context.runDataLab("lodging");
+  expect(content.innerHTML === "숙박통계:ready", "캐시를 우회하여 정상 통계로 교체해야 합니다.");
+  context.fetch = async () => ({
+    ok: true,
+    json: async () => ({ ok: false, status: "warming", rows: [] }),
+  });
+  await context.runDataLab("lodging", "up", { forceRefresh: true });
+  expect(content.innerHTML === "숙박통계:ready", "다른 워커의 준비 응답이 정상 통계를 덮으면 안 됩니다.");
+  expect(context.dataLabResponseCache.get("lodging:up").data.status !== "warming",
+    "정상 캐시를 준비 응답으로 바꾸면 안 됩니다.");
+
+  const renderStart = main.indexOf("function renderDataLabLodging(data)");
+  const renderEnd = main.indexOf("\nfunction renderDataLabVolume(", renderStart);
+  context.dataLabNum = value => Number(value || 0).toLocaleString("ko-KR");
+  context.escapeHtml = String;
+  context.lodgingLabelKo = String;
+  vm.runInContext(`${main.slice(renderStart, renderEnd)}\nglobalThis.renderLodging = renderDataLabLodging;`, context);
+  const waiting = context.renderLodging({ status: "warming", rows: [
+    { type: "생활", building_count: 4263, units: 144499, biz_count: 0, room_count: 0 },
+    { type: "캠핑", building_count: 0, units: 0, biz_count: 0, room_count: 0 },
+  ] });
+  expect(waiting.includes("집계 중") && waiting.includes("자동으로 갱신"), "준비 안내가 필요합니다.");
+  expect(!waiting.includes("<td>0</td>"), "미집계 신고·캠핑 숫자를 0으로 표시하면 안 됩니다.");
+  expect(waiting.includes("4,263"), "확인된 건물수는 준비 중에도 표시해야 합니다.");
+  const ready = context.renderLodging({ rows: [
+    { type: "생활", building_count: 4263, units: 144499, biz_count: 0, room_count: 95040 },
+  ] });
+  expect(ready.includes("<td>0</td>") && ready.includes("95,040"), "실제 집계 완료된 0과 객실수는 보존해야 합니다.");
+
+  let poll;
+  context.dataLabConsignRefreshTimer = null;
+  context.DATA_LAB_CONSIGN_REFRESH_MS = 30000;
+  context.setInterval = callback => { poll = callback; return 1; };
+  context.clearInterval = () => { poll = null; };
+  context.document.querySelectorAll = () => [];
+  context.document.visibilityState = "visible";
+  const activeStart = main.indexOf("function setDataLabActive(key)");
+  const activeEnd = main.indexOf("\nfunction setDataLabTabLoading(", activeStart);
+  vm.runInContext(main.slice(activeStart, activeEnd), context);
+  const calls = [];
+  context.loadDataLab = (...args) => calls.push(args);
+  context.setDataLabActive("lodging");
+  poll();
+  expect(calls.length === 1 && calls[0][0] === "lodging" && calls[0][2].forceRefresh,
+    "열린 숙박통계 탭은 자동으로 서버를 다시 조회해야 합니다.");
+  context.setDataLabActive("volume");
+  expect(poll === null, "다른 탭으로 이동하면 숙박통계 폴링이 중단되어야 합니다.");
 }
 
 verifyForcedConsignRefreshFetchesPastRecentBrowserCache()

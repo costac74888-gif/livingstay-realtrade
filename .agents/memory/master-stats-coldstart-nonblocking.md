@@ -14,3 +14,15 @@ Refresh scheduling must use a short-lived coordination lock separate from the lo
 **Why:** Even a background-only rebuild made administrator statistics appear frozen when subsequent cold requests acquired the same lock merely to check whether a refresh was already running. With synchronous web workers, those waiting requests can also delay unrelated building-list requests.
 
 **How to apply:** Protect single-flight scheduling independently of heavy computation. Administrator views should show explicit warming summaries and bounded retries, not silently remove failed tables. Auxiliary dashboard panels should update independently without redrawing charts or overwriting a different menu after navigation.
+
+Treat a warming summary's uncomputed report metrics as unknown, not measured zero.
+Do not retain warming responses for the normal browser cache lifetime or replace an
+already successful response with warming data from another worker.
+
+**Why:** Immediately after publishing, valid building counts can coexist with missing
+report aggregates. Showing their placeholder zeros as real values creates the
+appearance that production permit data was deleted, and browser caching can preserve
+that appearance even after the server finishes computing.
+
+**How to apply:** Preserve known cheap counters, label uncomputed metrics explicitly,
+and refresh the currently selected statistics view without resetting other tabs.
