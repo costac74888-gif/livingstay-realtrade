@@ -671,6 +671,34 @@
   }
 
   function setChannel(channel, reload){
+    // 서버와 같은 공개 검색 메타만 사용한다. 필터·공유 쿼리를 복사하지 않는다.
+    const searchCatalog = document.getElementById("public-search-channels");
+    if (searchCatalog) {
+      const metadata = JSON.parse(searchCatalog.textContent)[channel];
+      if (metadata) {
+        document.title = metadata[0];
+        [["name", "description", metadata[1]], ["property", "og:title", metadata[0]],
+         ["property", "og:description", metadata[1]], ["name", "twitter:title", metadata[0]],
+         ["name", "twitter:description", metadata[1]]].forEach(([attribute, key, value]) => {
+          const element = document.head.querySelector(`meta[${attribute}="${key}"]`);
+          if (element) element.content = value;
+        });
+        const canonical = document.head.querySelector('link[rel="canonical"]');
+        if (canonical) {
+          const url = new URL(canonical.href);
+          url.search = channel === "direct" ? "" : new URLSearchParams({channel}).toString();
+          canonical.href = url.href;
+          const ogUrl = document.head.querySelector('meta[property="og:url"]');
+          if (ogUrl) ogUrl.content = url.href;
+          const schema = document.head.querySelector('script[type="application/ld+json"]');
+          if (schema) {
+            const page = JSON.parse(schema.textContent);
+            Object.assign(page, {name: metadata[0], description: metadata[1], url: url.href});
+            schema.textContent = JSON.stringify(page).replace(/</g, "\\u003c");
+          }
+        }
+      }
+    }
     state.channel = channel;
     document.querySelectorAll("#lsChannelTabs [data-channel]").forEach(btn => {
       const active = btn.dataset.channel === channel;

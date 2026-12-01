@@ -133,3 +133,4 @@
 - [매물 게시와 양도 분류](listing-channel-target-policy.md) — 게시 방식과 거래 대상은 독립이며 기존 중개의뢰를 공개 매물로 바꾸지 않는다.
 - [원상복구 후 정상화 범위](restoration-normalization-scope.md) — 기존 기능 수정·프리뷰·배포 준비는 승인됐지만 단기임대 재도입과 승인 전 게시·재배포는 금지한다.
 - [검색 유입 추가 전용 범위](additive-search-scope.md) — SEO·GEO는 기존 기능·디자인·주소·공개 범위를 보존하고 추가하며, 진단 후 수정과 운영 반영은 별도로 승인받는다.
+- [개발 프록시 검색 헤더](preview-search-headers.md) — 전역 noindex가 추가될 수 있으므로 앱 정책과 분리해 확인하고 운영 색인 상태로 해석하지 않는다.

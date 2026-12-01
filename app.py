@@ -399,6 +399,8 @@ def _building_share_meta(building_id, listing_id=None):
 
 app = Flask(__name__, static_folder="static")
 Compress(app)   # gzip 응답 압축 (API JSON + HTML 전체)
+from search_support import building_exists, register_search_support
+register_search_support(app, _public_base_url)
 
 
 @app.before_request
@@ -766,7 +768,10 @@ def pwa_manifest():
 @app.route("/robots.txt")
 def robots_txt():
     """정상 크롤러용 크롤링 규칙 — 관리자/API 경로는 크롤링 제외."""
-    return send_from_directory(app.static_folder, "robots.txt", mimetype="text/plain")
+    with open(os.path.join(app.static_folder, "robots.txt"), encoding="utf-8") as fp:
+        rules = fp.read()
+    return Response(rules.rstrip() + "\n\nSitemap: " + _public_base_url() + "/sitemap.xml\n",
+                    mimetype="text/plain")
 
 
 @app.route("/favicon.ico")
@@ -798,6 +803,13 @@ def building_page(building_id):
     main.js가 URL을 확인해 자동으로 해당 건물 상세를 좌측 패널에 표시한다.
     (static/building.html은 롤백 대비 남겨두되 더 이상 서빙하지 않는다.)
     """
+    try:
+        exists = building_exists(get_conn, building_id)
+    except Exception as exc:
+        app.logger.warning("건물 페이지 존재 확인 실패 (%s)", type(exc).__name__)
+        abort(503)
+    if not exists:
+        abort(404)
     return _serve_app_shell(building_id, request.args.get("listing", type=int))
 
 

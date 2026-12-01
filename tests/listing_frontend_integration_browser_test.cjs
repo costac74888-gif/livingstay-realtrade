@@ -7,6 +7,17 @@ const { chromium } = require("playwright");
 const { execFileSync } = require("node:child_process");
 
 const root = path.resolve(__dirname, "..");
+// Render the real server's head additions, without importing app/startup or DB.
+const searchPages = JSON.parse(execFileSync("python", ["-c", `
+import json
+from pathlib import Path
+from werkzeug.datastructures import MultiDict
+from search_support import CHANNELS, apply_metadata, page_policy
+source = Path("static/listings.html").read_text()
+print(json.dumps({channel: apply_metadata(source, "https://homenstay.com",
+    page_policy("/listings", MultiDict({"channel": channel})), "/listings")
+    for channel in CHANNELS}))
+`], {cwd: root, encoding: "utf8", maxBuffer: 2 * 1024 * 1024}));
 const calls = [];
 let queueLoads = 0;
 let reviewWrites = [];
@@ -58,7 +69,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   if (url.pathname === "/listings") {
-    let body = stripExternalScripts(htmlFile("listings.html"), ["format_util.js", "/static/js/icons.js", "listing_icons.js", "listing_modal.js"]);
+    let body = stripExternalScripts(searchPages[url.searchParams.get("channel")] || searchPages.direct, ["format_util.js", "/static/js/icons.js", "listing_icons.js", "listing_modal.js"]);
     body = body.replace('<script>\n(function(){', fixtureGlobals() + '<script>\n(function(){');
     res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); res.end(body); return;
   }
@@ -179,6 +190,9 @@ const server = http.createServer((req, res) => {
     });
     await page.goto(`${base}/listings?channel=auction`);
     await page.locator("#lsAuctionBoardBody .ls-auction-board-row").waitFor();
+    assert.equal(await page.title(), "숙박시설 공매 목록 · 홈앤스테이");
+    assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), "https://homenstay.com/listings?channel=auction");
+    assert.equal(await page.locator('script[type="application/ld+json"]').evaluate(el=>JSON.parse(el.textContent).name), await page.title());
     assert.equal(await page.locator('[data-view="board"]').getAttribute("aria-pressed"), "true");
     await page.locator('[data-view="card"]').click();
     await page.locator(".ls-auction-card").waitFor();
@@ -236,9 +250,14 @@ const server = http.createServer((req, res) => {
     await page.setViewportSize({ width: 390, height: 844 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     await page.locator('#lsChannelTabs [data-channel="broker"]').click();
+    assert.equal(await page.title(), "중개 매물 목록 · 홈앤스테이");
+    assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), "https://homenstay.com/listings?channel=broker");
+    assert.equal(await page.locator('script[type="application/ld+json"]').evaluate(el=>JSON.parse(el.textContent).url), "https://homenstay.com/listings?channel=broker");
     assert.equal(await page.locator("#listingsTitle").innerText(), "숙박 매물 · 중개");
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.locator('#lsChannelTabs [data-channel="direct"]').click();
+    assert.equal(await page.title(), "직거래 매물 목록 · 홈앤스테이");
+    assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), "https://homenstay.com/listings");
     assert.equal(await page.locator("#listingsTitle").innerText(), "숙박 매물 · 직거래");
     assert.equal(await page.locator('a[href="/auctions"]').count(), 1);
     await page.locator('[data-view="board"]').click();
