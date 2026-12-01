@@ -8,6 +8,12 @@ from xml.etree.ElementTree import Element, SubElement, tostring
 from flask import Response, request
 
 
+# Public ownership proof supplied by the site owner, not a login credential.
+# Explicit allowlist: never serve arbitrary uploaded files at the root.
+NAVER_VERIFICATION_FILENAME = "naver424ee1f02530e19bc803c87c887823b6.html"
+NAVER_VERIFICATION_CONTENT = "naver-site-verification: " + NAVER_VERIFICATION_FILENAME
+
+
 # Deliberate allowlist: never enumerate listings, accounts, or signed report URLs.
 PUBLIC_PAGES = {
     "/learn/lodging-transactions": ("숙박시설 실거래 비교 방법 · 홈앤스테이", "거래가와 호가, 면적·층·계약일·표본 수를 구분하고 숙박시설 실거래를 비교하는 방법을 알아보세요."),
@@ -209,6 +215,13 @@ def sitemap_xml(origin):
 
 
 def register_search_support(app, origin_provider):
+    @app.get("/" + NAVER_VERIFICATION_FILENAME)
+    def naver_site_verification():
+        response = Response(NAVER_VERIFICATION_CONTENT, mimetype="text/html")
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        return response
+
     @app.get("/sitemap.xml")
     def public_search_sitemap():
         response = Response(sitemap_xml(origin_provider()), mimetype="application/xml")

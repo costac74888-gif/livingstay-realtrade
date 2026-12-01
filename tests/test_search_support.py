@@ -19,7 +19,8 @@ from flask import Flask, Response, abort, request
 from flask_compress import Compress
 from werkzeug.datastructures import MultiDict
 from search_support import (
-    CHANNELS, PUBLIC_PAGES, apply_metadata, building_exists, page_policy,
+    CHANNELS, NAVER_VERIFICATION_CONTENT, NAVER_VERIFICATION_FILENAME,
+    PUBLIC_PAGES, apply_metadata, building_exists, page_policy,
     public_building, register_search_support, render_public_building, sitemap_xml,
 )
 
@@ -76,6 +77,34 @@ def shell_document(record=None):
 
 
 class SearchSupportTest(unittest.TestCase):
+    def test_naver_verification_is_exact_public_content_without_metadata_or_redirect(self):
+        app = Flask(__name__)
+        register_search_support(app, lambda: ORIGIN)
+        # Run the real production static-source guard without importing app boot.
+        nodes = ast.parse((ROOT / "app.py").read_text()).body
+        guard = next(n for n in nodes if isinstance(n, ast.FunctionDef) and
+                     n.name == "_block_unminified_frontend_sources")
+        namespace = {"app": app, "request": request, "abort": abort,
+                     "_is_hard_blocked_bot": lambda ua: False,
+                     "_minified_assets_enabled": lambda: True}
+        exec(compile(ast.Module(body=[guard], type_ignores=[]), "app.py", "exec"), namespace)
+        expected = ("naver-site-verification: naver424ee1f02530e19bc803c87c887823b6.html").encode()
+        self.assertEqual(NAVER_VERIFICATION_CONTENT.encode(), expected)
+        route = "/" + NAVER_VERIFICATION_FILENAME
+        with app.test_client() as client:
+            for ua in ("Mozilla/5.0", "Mozilla/5.0 (compatible; Yeti/1.1; +https://naver.me/spd)"):
+                response = client.get(route, headers={"User-Agent": ua})
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.mimetype, "text/html")
+                self.assertEqual(response.data, expected)
+                self.assertNotIn("Location", response.headers)
+                self.assertNotIn("Set-Cookie", response.headers)
+                response.close()
+            self.assertEqual(client.head(route).status_code, 200)
+            self.assertEqual(client.get("/naver00000000000000000000000000000000.html").status_code, 404)
+            self.assertEqual(client.get("/static/index.html").status_code, 404)
+            self.assertNotIn(NAVER_VERIFICATION_FILENAME.encode(), client.get("/sitemap.xml").data)
+
     def test_all_public_metadata_preserves_entire_body(self):
         for path in PUBLIC_PAGES:
             with self.subTest(path=path):
