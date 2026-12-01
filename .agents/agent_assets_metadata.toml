@@ -808,3 +808,31 @@ mtime_ms = 1791259299646
 storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:70fd0bb5-2053-4594-8b35-c2e46b4828c6/0345facd-6e6a-492a-abef-1a6973c1f086/9e92fffc-63a2-422a-ab70-0a42380bc4a2"
 storage_version_token = "1791259308065028"
 content_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+[[outputs]]
+id = "SNmmLDpUWXvYDMOTjrwU_"
+uri = "file://generated-artifacts/seo-audit/homenstay-search-audit.html"
+type = "html"
+title = "홈앤스테이 검색 유입 진단 보고서"
+description = "기존 화면을 보존하는 개선안, 실제 응답 근거, 승인 범위를 정리한 보고서입니다."
+logical_id = "376ecf87-2c56-4a32-b8be-82055d170d66"
+content_hash = "sha256:3c8710fe69721db3f76c262d066444145f3ec2846a6ed2ae5fa12ef74276bd64"
+size = 29046
+mtime_ms = 1796095415481
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:70fd0bb5-2053-4594-8b35-c2e46b4828c6/376ecf87-2c56-4a32-b8be-82055d170d66/7363d135-97c5-4783-b456-838360e95e68"
+storage_version_token = "1796095484232190"
+content_type = "text/html"
+
+[[outputs]]
+id = "_NwmpBZESD_YMj3ONL6CG"
+uri = "file://generated-artifacts/seo-audit/homenstay-search-audit.zip"
+type = "unspecified"
+title = "진단 보고서와 근거 자료 전체"
+description = "보고서·25개 경로 기준선·브라우저 관찰·보호 URL 초안을 포함합니다."
+logical_id = "d59ecea7-b331-4200-9495-01257dcb3d12"
+content_hash = "sha256:47f531f932d794ae21061c867752e3d7a218b02aef6fecefe88b1ebbd6530e7f"
+size = 25929
+mtime_ms = 1796095415488
+storage_uri = "gcs://replit-rams-assets-sisko/rams/assets/repl:70fd0bb5-2053-4594-8b35-c2e46b4828c6/d59ecea7-b331-4200-9495-01257dcb3d12/e6bfd34a-ed50-4e93-a2fa-0dad9e2a7755"
+storage_version_token = "1796095485522327"
+content_type = "application/octet-stream"

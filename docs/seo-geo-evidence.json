@@ -1,0 +1,1310 @@
+{
+  "scope": "Read-only public audit; no application, database, deployment, DNS or search-account setting changes.",
+  "deployment": {
+    "primaryUrl": "https://homenstay.com",
+    "additionalUrls": [
+      "https://livingstay-realtrade.replit.app"
+    ],
+    "public": true,
+    "successfulBuild": true
+  },
+  "http": {
+    "observed_at_utc": "2026-12-01T03:09:40.810821+00:00",
+    "base": "https://homenstay.com",
+    "method": "bounded GET, no cookies/authentication, no raw HTML retained",
+    "pages": [
+      {
+        "url": "https://homenstay.com/",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "대한민국 숙박부동산 데이터 플랫폼 | 홈앤스테이",
+        "description": "전국 숙박 통계와 관광수요 데이터부터 자산분석, 실거래, 직거래까지 한곳에서 확인하세요.",
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": "대한민국 숙박부동산 데이터 플랫폼 | 홈앤스테이",
+        "og_url": "https://homenstay.com/",
+        "body_text_characters_including_hidden": 1901,
+        "internal_links": [
+          "/notices?tab=agency",
+          "/partner",
+          "/privacy",
+          "/terms",
+          "/transactions"
+        ],
+        "elapsed_ms_single_request": 959,
+        "h1_text_fragments": [
+          "내 건물 실거래가,",
+          "무료로 바로 확인하세요"
+        ]
+      },
+      {
+        "url": "https://homenstay.com/guide",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "이용안내 · 홈앤스테이",
+        "description": "홈앤스테이 이용안내 — 실거래부터 영업현황·매물·중개·운영·금융까지. 대한민국 숙박부동산 데이터 플랫폼.",
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 5835,
+        "internal_links": [
+          "/",
+          "/?datalab=consign",
+          "/?datalab=lodging",
+          "/?login=1",
+          "/?openMyPrice=1",
+          "/guide#listing-guide",
+          "/mypage",
+          "/mypage#weeklyEmailChk"
+        ],
+        "elapsed_ms_single_request": 696,
+        "h1_text_fragments": [
+          "홈앤스테이 이용안내"
+        ]
+      },
+      {
+        "url": "https://homenstay.com/listings",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "직거래 매물 목록 · 홈앤스테이",
+        "description": "홈앤스테이 직거래 공개 매물 목록. 숙박시설 매매·전세·월세 직거래 매물을 확인하세요.",
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 587,
+        "internal_links": [
+          "/auctions"
+        ],
+        "elapsed_ms_single_request": 172,
+        "h1_text_fragments": []
+      },
+      {
+        "url": "https://homenstay.com/listings?channel=direct",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "직거래 매물 목록 · 홈앤스테이",
+        "description": "홈앤스테이 직거래 공개 매물 목록. 숙박시설 매매·전세·월세 직거래 매물을 확인하세요.",
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 587,
+        "internal_links": [
+          "/auctions"
+        ],
+        "elapsed_ms_single_request": 280,
+        "h1_text_fragments": []
+      },
+      {
+        "url": "https://homenstay.com/listings?channel=broker",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "직거래 매물 목록 · 홈앤스테이",
+        "description": "홈앤스테이 직거래 공개 매물 목록. 숙박시설 매매·전세·월세 직거래 매물을 확인하세요.",
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 587,
+        "internal_links": [
+          "/auctions"
+        ],
+        "elapsed_ms_single_request": 122,
+        "h1_text_fragments": []
+      },
+      {
+        "url": "https://homenstay.com/listings?channel=auction",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "직거래 매물 목록 · 홈앤스테이",
+        "description": "홈앤스테이 직거래 공개 매물 목록. 숙박시설 매매·전세·월세 직거래 매물을 확인하세요.",
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 587,
+        "internal_links": [
+          "/auctions"
+        ],
+        "elapsed_ms_single_request": 249,
+        "h1_text_fragments": []
+      },
+      {
+        "url": "https://homenstay.com/auctions",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "숙박시설 공매목록 · 홈앤스테이",
+        "description": "온비드 공매 정보와 숙박 자산 정보를 함께 확인합니다.",
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 244,
+        "internal_links": [],
+        "elapsed_ms_single_request": 396,
+        "h1_text_fragments": []
+      },
+      {
+        "url": "https://homenstay.com/transactions",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "숙박시설은 홈앤스테이",
+        "description": "전국 생활숙박시설·분양형호텔·콘도 실거래가 전체 목록. 지역·용도·기간별 검색.",
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 362,
+        "internal_links": [],
+        "elapsed_ms_single_request": 123,
+        "h1_text_fragments": []
+      },
+      {
+        "url": "https://homenstay.com/analysis",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "홈앤스테이 숙박자산 분석 | 부동산투자·임대수익·숙박운영",
+        "description": "관광수요와 숙박시설 실거래를 바탕으로 부동산투자, 임대수익, 숙박운영을 분석하는 홈앤스테이 숙박자산 분석",
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 6828,
+        "internal_links": [],
+        "elapsed_ms_single_request": 133,
+        "h1_text_fragments": [
+          "숙박자산 분석보고서",
+          "홈앤스테이 숙박자산 분석"
+        ]
+      },
+      {
+        "url": "https://homenstay.com/partner",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "파트너 등록 안내 . 홈앤스테이",
+        "description": "홈앤스테이 숙박시설 운영자·중개사·운영지원업체·대출상담사·분양사 파트너 등록 안내.",
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 593,
+        "internal_links": [
+          "/apply/agent",
+          "/apply/loan",
+          "/apply/operator",
+          "/apply/presale"
+        ],
+        "elapsed_ms_single_request": 201,
+        "h1_text_fragments": [
+          "필요한 파트너 등록을",
+          "한곳에서 시작하세요"
+        ]
+      },
+      {
+        "url": "https://homenstay.com/partners-directory",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "파트너 소개 · 홈앤스테이",
+        "description": "홈앤스테이 등록 파트너 소개 — 담당중개사, 운영지원업체, 금융·대출상담 파트너 목록.",
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 317,
+        "internal_links": [
+          "/partner"
+        ],
+        "elapsed_ms_single_request": 202,
+        "h1_text_fragments": [
+          "파트너 소개"
+        ]
+      },
+      {
+        "url": "https://homenstay.com/notices",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "숙박시설은 홈앤스테이",
+        "description": "홈앤스테이 공지사항.",
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 34,
+        "internal_links": [],
+        "elapsed_ms_single_request": 163,
+        "h1_text_fragments": [
+          "공지사항"
+        ]
+      },
+      {
+        "url": "https://homenstay.com/membership",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "멤버십 · 홈앤스테이",
+        "description": "홈앤스테이 숙박자산 멤버십 안내와 이용 현황",
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 582,
+        "internal_links": [
+          "/",
+          "/auctions"
+        ],
+        "elapsed_ms_single_request": 313,
+        "h1_text_fragments": [
+          "좋은 운영 판단은",
+          "확인된 정보",
+          "에서 시작됩니다."
+        ]
+      },
+      {
+        "url": "https://homenstay.com/terms",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "숙박시설은 홈앤스테이",
+        "description": null,
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 49,
+        "internal_links": [],
+        "elapsed_ms_single_request": 126,
+        "h1_text_fragments": [
+          "이용약관"
+        ]
+      },
+      {
+        "url": "https://homenstay.com/privacy",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "숙박시설은 홈앤스테이",
+        "description": null,
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 251,
+        "internal_links": [],
+        "elapsed_ms_single_request": 185,
+        "h1_text_fragments": [
+          "개인정보처리방침"
+        ]
+      },
+      {
+        "url": "https://homenstay.com/robots.txt",
+        "status": 200,
+        "content_type": "text/plain; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "",
+        "description": null,
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 0,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 0,
+        "internal_links": [],
+        "elapsed_ms_single_request": 148,
+        "text_preview": "User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /api/\n\nUser-agent: MJ12bot\nDisallow: /\n\nUser-agent: AhrefsBot\nDisallow: /\n\nUser-agent: SemrushBot\nDisallow: /\n",
+        "h1_text_fragments": []
+      },
+      {
+        "url": "https://homenstay.com/sitemap.xml",
+        "status": 404,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "404 Not Found",
+        "description": null,
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 0,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 0,
+        "internal_links": [],
+        "elapsed_ms_single_request": 213,
+        "h1_text_fragments": [
+          "Not Found"
+        ]
+      },
+      {
+        "url": "https://homenstay.com/llms.txt",
+        "status": 404,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "404 Not Found",
+        "description": null,
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 0,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 0,
+        "internal_links": [],
+        "elapsed_ms_single_request": 126,
+        "h1_text_fragments": [
+          "Not Found"
+        ]
+      },
+      {
+        "url": "https://homenstay.com/seo-audit-nonexistent-20261201",
+        "status": 404,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "404 Not Found",
+        "description": null,
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 0,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 0,
+        "internal_links": [],
+        "elapsed_ms_single_request": 115,
+        "h1_text_fragments": [
+          "Not Found"
+        ]
+      },
+      {
+        "url": "https://homenstay.com/building/999999999",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "대한민국 숙박부동산 데이터 플랫폼 | 홈앤스테이",
+        "description": "전국 숙박 통계와 관광수요 데이터부터 자산분석, 실거래, 직거래까지 한곳에서 확인하세요.",
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": "대한민국 숙박부동산 데이터 플랫폼 | 홈앤스테이",
+        "og_url": "https://homenstay.com/building/999999999",
+        "body_text_characters_including_hidden": 1901,
+        "internal_links": [
+          "/notices?tab=agency",
+          "/partner",
+          "/privacy",
+          "/terms",
+          "/transactions"
+        ],
+        "elapsed_ms_single_request": 148,
+        "h1_text_fragments": [
+          "내 건물 실거래가,",
+          "무료로 바로 확인하세요"
+        ]
+      },
+      {
+        "url": "https://homenstay.com/admin",
+        "status": 302,
+        "content_type": "text/html; charset=utf-8",
+        "location": "/admin/login",
+        "x_robots_tag": null,
+        "title": "Redirecting...",
+        "description": null,
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 0,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 0,
+        "internal_links": [
+          "/admin/login"
+        ],
+        "elapsed_ms_single_request": 722,
+        "h1_text_fragments": [
+          "Redirecting..."
+        ]
+      },
+      {
+        "url": "https://homenstay.com/agent/dashboard",
+        "status": 302,
+        "content_type": "text/html; charset=utf-8",
+        "location": "/agent/login?next=%2Fagent%2Fdashboard",
+        "x_robots_tag": null,
+        "title": "Redirecting...",
+        "description": null,
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 0,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 0,
+        "internal_links": [
+          "/agent/login?next=%2Fagent%2Fdashboard"
+        ],
+        "elapsed_ms_single_request": 348,
+        "h1_text_fragments": [
+          "Redirecting..."
+        ]
+      },
+      {
+        "url": "https://homenstay.com/mypage",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "숙박시설은 홈앤스테이",
+        "description": "홈앤스테이 마이페이지.",
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 446,
+        "internal_links": [],
+        "elapsed_ms_single_request": 176,
+        "h1_text_fragments": []
+      },
+      {
+        "url": "https://homenstay.com/reset-password",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "비밀번호 재설정 | 홈앤스테이",
+        "description": null,
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 102,
+        "internal_links": [
+          "/?login=1"
+        ],
+        "elapsed_ms_single_request": 175,
+        "h1_text_fragments": [
+          "비밀번호 재설정"
+        ]
+      },
+      {
+        "url": "https://homenstay.com/building/15367",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "(주)오션벨리 매물 | 홈앤스테이",
+        "description": "강원특별자치도 양양군 일출로 127-30 (양양읍 조산리) · (주)오션벨리의 매물과 실거래가를 확인하세요.",
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": "(주)오션벨리 매물 | 홈앤스테이",
+        "og_url": "https://homenstay.com/building/15367",
+        "body_text_characters_including_hidden": 1901,
+        "internal_links": [
+          "/notices?tab=agency",
+          "/partner",
+          "/privacy",
+          "/terms",
+          "/transactions"
+        ],
+        "elapsed_ms_single_request": 224,
+        "sample_building_name": "(주)오션벨리",
+        "h1_text_fragments": [
+          "내 건물 실거래가,",
+          "무료로 바로 확인하세요"
+        ]
+      }
+    ],
+    "origin_variants": [
+      {
+        "url": "https://livingstay-realtrade.replit.app/guide",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "이용안내 · 홈앤스테이",
+        "description": "홈앤스테이 이용안내 — 실거래부터 영업현황·매물·중개·운영·금융까지. 대한민국 숙박부동산 데이터 플랫폼.",
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 5835,
+        "internal_links": [
+          "/",
+          "/?datalab=consign",
+          "/?datalab=lodging",
+          "/?login=1",
+          "/?openMyPrice=1",
+          "/guide#listing-guide",
+          "/mypage",
+          "/mypage#weeklyEmailChk"
+        ],
+        "elapsed_ms_single_request": 247,
+        "h1_text_fragments": [
+          "홈앤스테이 이용안내"
+        ]
+      },
+      {
+        "url": "http://homenstay.com/guide?audit=1",
+        "status": 301,
+        "content_type": "text/html; charset=UTF-8",
+        "location": "https://homenstay.com:443/guide?audit=1",
+        "x_robots_tag": null,
+        "title": "",
+        "description": null,
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 0,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 0,
+        "internal_links": [],
+        "elapsed_ms_single_request": 10,
+        "h1_text_fragments": []
+      },
+      {
+        "url": "https://www.homenstay.com/guide?audit=1",
+        "error_type": "ConnectionError"
+      }
+    ],
+    "user_agents": [
+      {
+        "agent_label": "Googlebot",
+        "url": "https://homenstay.com/guide",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "이용안내 · 홈앤스테이",
+        "description": "홈앤스테이 이용안내 — 실거래부터 영업현황·매물·중개·운영·금융까지. 대한민국 숙박부동산 데이터 플랫폼.",
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 5835,
+        "internal_links": [
+          "/",
+          "/?datalab=consign",
+          "/?datalab=lodging",
+          "/?login=1",
+          "/?openMyPrice=1",
+          "/guide#listing-guide",
+          "/mypage",
+          "/mypage#weeklyEmailChk"
+        ],
+        "elapsed_ms_single_request": 221,
+        "h1_text_fragments": [
+          "홈앤스테이 이용안내"
+        ]
+      },
+      {
+        "agent_label": "bingbot",
+        "url": "https://homenstay.com/guide",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "이용안내 · 홈앤스테이",
+        "description": "홈앤스테이 이용안내 — 실거래부터 영업현황·매물·중개·운영·금융까지. 대한민국 숙박부동산 데이터 플랫폼.",
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 5835,
+        "internal_links": [
+          "/",
+          "/?datalab=consign",
+          "/?datalab=lodging",
+          "/?login=1",
+          "/?openMyPrice=1",
+          "/guide#listing-guide",
+          "/mypage",
+          "/mypage#weeklyEmailChk"
+        ],
+        "elapsed_ms_single_request": 331,
+        "h1_text_fragments": [
+          "홈앤스테이 이용안내"
+        ]
+      },
+      {
+        "agent_label": "Yeti",
+        "url": "https://homenstay.com/guide",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "이용안내 · 홈앤스테이",
+        "description": "홈앤스테이 이용안내 — 실거래부터 영업현황·매물·중개·운영·금융까지. 대한민국 숙박부동산 데이터 플랫폼.",
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 5835,
+        "internal_links": [
+          "/",
+          "/?datalab=consign",
+          "/?datalab=lodging",
+          "/?login=1",
+          "/?openMyPrice=1",
+          "/guide#listing-guide",
+          "/mypage",
+          "/mypage#weeklyEmailChk"
+        ],
+        "elapsed_ms_single_request": 248,
+        "h1_text_fragments": [
+          "홈앤스테이 이용안내"
+        ]
+      },
+      {
+        "agent_label": "OAI-SearchBot",
+        "url": "https://homenstay.com/guide",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "이용안내 · 홈앤스테이",
+        "description": "홈앤스테이 이용안내 — 실거래부터 영업현황·매물·중개·운영·금융까지. 대한민국 숙박부동산 데이터 플랫폼.",
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 5835,
+        "internal_links": [
+          "/",
+          "/?datalab=consign",
+          "/?datalab=lodging",
+          "/?login=1",
+          "/?openMyPrice=1",
+          "/guide#listing-guide",
+          "/mypage",
+          "/mypage#weeklyEmailChk"
+        ],
+        "elapsed_ms_single_request": 138,
+        "h1_text_fragments": [
+          "홈앤스테이 이용안내"
+        ]
+      },
+      {
+        "agent_label": "PerplexityBot",
+        "url": "https://homenstay.com/guide",
+        "status": 200,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "이용안내 · 홈앤스테이",
+        "description": "홈앤스테이 이용안내 — 실거래부터 영업현황·매물·중개·운영·금융까지. 대한민국 숙박부동산 데이터 플랫폼.",
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 1,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 5835,
+        "internal_links": [
+          "/",
+          "/?datalab=consign",
+          "/?datalab=lodging",
+          "/?login=1",
+          "/?openMyPrice=1",
+          "/guide#listing-guide",
+          "/mypage",
+          "/mypage#weeklyEmailChk"
+        ],
+        "elapsed_ms_single_request": 129,
+        "h1_text_fragments": [
+          "홈앤스테이 이용안내"
+        ]
+      },
+      {
+        "agent_label": "HeadlessChrome",
+        "url": "https://homenstay.com/guide",
+        "status": 204,
+        "content_type": "text/html; charset=utf-8",
+        "location": null,
+        "x_robots_tag": null,
+        "title": "",
+        "description": null,
+        "canonical": [],
+        "robots": null,
+        "json_ld_count": 0,
+        "gtag_loader_count": 0,
+        "verification_tag_names": [],
+        "og_title": null,
+        "og_url": null,
+        "body_text_characters_including_hidden": 0,
+        "internal_links": [],
+        "elapsed_ms_single_request": 117,
+        "h1_text_fragments": []
+      }
+    ]
+  },
+  "browser": {
+    "note": "Public anonymous browser; analytics, map SDK, non-GET, and non-allowlisted API blocked. Not a full interaction or performance test.",
+    "observations": [
+      {
+        "path": "/guide",
+        "width": 1280,
+        "status": 200,
+        "title": "이용안내 · 홈앤스테이",
+        "description": "홈앤스테이 이용안내 — 실거래부터 영업현황·매물·중개·운영·금융까지. 대한민국 숙박부동산 데이터 플랫폼.",
+        "canonical": [],
+        "jsonLdCount": 0,
+        "gtagLoaderCount": 1,
+        "h1": [
+          {
+            "text": "홈앤스테이 이용안내",
+            "visible": true
+          }
+        ],
+        "horizontalOverflow": false,
+        "auctionCards": 0,
+        "genericListingCards": 0,
+        "auctionBoardRows": 0,
+        "auctionDetailLinks": [],
+        "memberLoginPrompt": true,
+        "guideTextCharacters": 5845,
+        "headerLinks": [
+          {
+            "text": "홈앤스테이대한민국 숙박부동산 데이터 플랫폼",
+            "href": "/"
+          },
+          {
+            "text": "📖 이용안내",
+            "href": "/guide"
+          },
+          {
+            "text": "직거래 매물",
+            "href": "/listings?channel=direct"
+          },
+          {
+            "text": "중개 매물",
+            "href": "/listings?channel=broker"
+          },
+          {
+            "text": "공매목록NEW",
+            "href": "/listings?channel=auction"
+          },
+          {
+            "text": "📊 자산분석NEW",
+            "href": "/analysis"
+          },
+          {
+            "text": "📊 실거래목록HOT",
+            "href": "/transactions"
+          },
+          {
+            "text": "👤 마이페이지",
+            "href": "/mypage"
+          },
+          {
+            "text": "파트너 로그인",
+            "href": "/partner/login"
+          },
+          {
+            "text": "🤝 파트너등록",
+            "href": "/partner"
+          }
+        ],
+        "pageErrorCount": 0,
+        "blockedNonGet": 0,
+        "blockedExternal": 1,
+        "blockedApi": 2
+      },
+      {
+        "path": "/listings?channel=auction",
+        "width": 1280,
+        "status": 200,
+        "title": "직거래 매물 목록 · 홈앤스테이",
+        "description": "홈앤스테이 직거래 공개 매물 목록. 숙박시설 매매·전세·월세 직거래 매물을 확인하세요.",
+        "canonical": [],
+        "jsonLdCount": 0,
+        "gtagLoaderCount": 1,
+        "h1": [],
+        "horizontalOverflow": false,
+        "auctionCards": 0,
+        "genericListingCards": 20,
+        "auctionBoardRows": 0,
+        "auctionDetailLinks": [],
+        "memberLoginPrompt": true,
+        "guideTextCharacters": null,
+        "headerLinks": [
+          {
+            "text": "홈앤스테이대한민국 숙박부동산 데이터 플랫폼",
+            "href": "/"
+          },
+          {
+            "text": "📖 이용안내",
+            "href": "/guide"
+          },
+          {
+            "text": "직거래 매물",
+            "href": "/listings?channel=direct"
+          },
+          {
+            "text": "중개 매물",
+            "href": "/listings?channel=broker"
+          },
+          {
+            "text": "공매목록NEW",
+            "href": "/listings?channel=auction"
+          },
+          {
+            "text": "📊 자산분석NEW",
+            "href": "/analysis"
+          },
+          {
+            "text": "📊 실거래목록HOT",
+            "href": "/transactions"
+          },
+          {
+            "text": "👤 마이페이지",
+            "href": "/mypage"
+          },
+          {
+            "text": "파트너 로그인",
+            "href": "/partner/login"
+          },
+          {
+            "text": "중개사 로그인",
+            "href": "/agent/login"
+          },
+          {
+            "text": "🤝 파트너등록",
+            "href": "/partner"
+          }
+        ],
+        "sampleAuctionId": null,
+        "auctionNavigationAttributes": null,
+        "pageErrorCount": 0,
+        "blockedNonGet": 0,
+        "blockedExternal": 2,
+        "blockedApi": 2
+      },
+      {
+        "path": "/analysis",
+        "width": 1280,
+        "status": 200,
+        "title": "홈앤스테이 숙박자산 분석 | 부동산투자·임대수익·숙박운영",
+        "description": "관광수요와 숙박시설 실거래를 바탕으로 부동산투자, 임대수익, 숙박운영을 분석하는 홈앤스테이 숙박자산 분석",
+        "canonical": [],
+        "jsonLdCount": 0,
+        "gtagLoaderCount": 1,
+        "h1": [
+          {
+            "text": "숙박자산 분석보고서",
+            "visible": false
+          },
+          {
+            "text": "홈앤스테이 숙박자산 분석",
+            "visible": true
+          }
+        ],
+        "horizontalOverflow": false,
+        "auctionCards": 0,
+        "genericListingCards": 0,
+        "auctionBoardRows": 0,
+        "auctionDetailLinks": [],
+        "memberLoginPrompt": false,
+        "guideTextCharacters": null,
+        "headerLinks": [
+          {
+            "text": "홈앤스테이대한민국 숙박부동산 데이터 플랫폼",
+            "href": "/"
+          },
+          {
+            "text": "📖 이용안내",
+            "href": "/guide"
+          },
+          {
+            "text": "직거래 매물",
+            "href": "/listings?channel=direct"
+          },
+          {
+            "text": "중개 매물",
+            "href": "/listings?channel=broker"
+          },
+          {
+            "text": "공매목록NEW",
+            "href": "/listings?channel=auction"
+          },
+          {
+            "text": "📊 자산분석NEW",
+            "href": "/analysis"
+          },
+          {
+            "text": "📊 실거래목록HOT",
+            "href": "/transactions"
+          },
+          {
+            "text": "👤 마이페이지",
+            "href": "/mypage"
+          },
+          {
+            "text": "파트너 로그인",
+            "href": "/partner/login"
+          },
+          {
+            "text": "🤝 파트너등록",
+            "href": "/partner"
+          }
+        ],
+        "pageErrorCount": 0,
+        "blockedNonGet": 0,
+        "blockedExternal": 2,
+        "blockedApi": 6
+      },
+      {
+        "path": "/guide",
+        "width": 390,
+        "status": 200,
+        "title": "이용안내 · 홈앤스테이",
+        "description": "홈앤스테이 이용안내 — 실거래부터 영업현황·매물·중개·운영·금융까지. 대한민국 숙박부동산 데이터 플랫폼.",
+        "canonical": [],
+        "jsonLdCount": 0,
+        "gtagLoaderCount": 1,
+        "h1": [
+          {
+            "text": "홈앤스테이 이용안내",
+            "visible": true
+          }
+        ],
+        "horizontalOverflow": false,
+        "auctionCards": 0,
+        "genericListingCards": 0,
+        "auctionBoardRows": 0,
+        "auctionDetailLinks": [],
+        "memberLoginPrompt": true,
+        "guideTextCharacters": 5845,
+        "headerLinks": [
+          {
+            "text": "홈앤스테이대한민국 숙박부동산 데이터 플랫폼",
+            "href": "/"
+          },
+          {
+            "text": "📖 이용안내",
+            "href": "/guide"
+          },
+          {
+            "text": "직거래 매물",
+            "href": "/listings?channel=direct"
+          },
+          {
+            "text": "중개 매물",
+            "href": "/listings?channel=broker"
+          },
+          {
+            "text": "공매목록NEW",
+            "href": "/listings?channel=auction"
+          },
+          {
+            "text": "📊 자산분석NEW",
+            "href": "/analysis"
+          },
+          {
+            "text": "📊 실거래목록HOT",
+            "href": "/transactions"
+          },
+          {
+            "text": "👤 마이페이지",
+            "href": "/mypage"
+          },
+          {
+            "text": "파트너 로그인",
+            "href": "/partner/login"
+          },
+          {
+            "text": "🤝 파트너등록",
+            "href": "/partner"
+          }
+        ],
+        "pageErrorCount": 0,
+        "blockedNonGet": 0,
+        "blockedExternal": 1,
+        "blockedApi": 2
+      },
+      {
+        "path": "/listings?channel=auction",
+        "width": 390,
+        "status": 200,
+        "title": "직거래 매물 목록 · 홈앤스테이",
+        "description": "홈앤스테이 직거래 공개 매물 목록. 숙박시설 매매·전세·월세 직거래 매물을 확인하세요.",
+        "canonical": [],
+        "jsonLdCount": 0,
+        "gtagLoaderCount": 1,
+        "h1": [],
+        "horizontalOverflow": false,
+        "auctionCards": 0,
+        "genericListingCards": 20,
+        "auctionBoardRows": 0,
+        "auctionDetailLinks": [],
+        "memberLoginPrompt": false,
+        "guideTextCharacters": null,
+        "headerLinks": [
+          {
+            "text": "홈앤스테이대한민국 숙박부동산 데이터 플랫폼",
+            "href": "/"
+          },
+          {
+            "text": "📖 이용안내",
+            "href": "/guide"
+          },
+          {
+            "text": "직거래 매물",
+            "href": "/listings?channel=direct"
+          },
+          {
+            "text": "중개 매물",
+            "href": "/listings?channel=broker"
+          },
+          {
+            "text": "공매목록NEW",
+            "href": "/listings?channel=auction"
+          },
+          {
+            "text": "📊 자산분석NEW",
+            "href": "/analysis"
+          },
+          {
+            "text": "📊 실거래목록HOT",
+            "href": "/transactions"
+          },
+          {
+            "text": "👤 마이페이지",
+            "href": "/mypage"
+          },
+          {
+            "text": "파트너 로그인",
+            "href": "/partner/login"
+          },
+          {
+            "text": "중개사 로그인",
+            "href": "/agent/login"
+          },
+          {
+            "text": "🤝 파트너등록",
+            "href": "/partner"
+          }
+        ],
+        "sampleAuctionId": null,
+        "auctionNavigationAttributes": null,
+        "pageErrorCount": 0,
+        "blockedNonGet": 0,
+        "blockedExternal": 2,
+        "blockedApi": 2
+      },
+      {
+        "path": "/analysis",
+        "width": 390,
+        "status": 200,
+        "title": "홈앤스테이 숙박자산 분석 | 부동산투자·임대수익·숙박운영",
+        "description": "관광수요와 숙박시설 실거래를 바탕으로 부동산투자, 임대수익, 숙박운영을 분석하는 홈앤스테이 숙박자산 분석",
+        "canonical": [],
+        "jsonLdCount": 0,
+        "gtagLoaderCount": 1,
+        "h1": [
+          {
+            "text": "숙박자산 분석보고서",
+            "visible": false
+          },
+          {
+            "text": "홈앤스테이 숙박자산 분석",
+            "visible": true
+          }
+        ],
+        "horizontalOverflow": false,
+        "auctionCards": 0,
+        "genericListingCards": 0,
+        "auctionBoardRows": 0,
+        "auctionDetailLinks": [],
+        "memberLoginPrompt": true,
+        "guideTextCharacters": null,
+        "headerLinks": [
+          {
+            "text": "홈앤스테이대한민국 숙박부동산 데이터 플랫폼",
+            "href": "/"
+          },
+          {
+            "text": "📖 이용안내",
+            "href": "/guide"
+          },
+          {
+            "text": "직거래 매물",
+            "href": "/listings?channel=direct"
+          },
+          {
+            "text": "중개 매물",
+            "href": "/listings?channel=broker"
+          },
+          {
+            "text": "공매목록NEW",
+            "href": "/listings?channel=auction"
+          },
+          {
+            "text": "📊 자산분석NEW",
+            "href": "/analysis"
+          },
+          {
+            "text": "📊 실거래목록HOT",
+            "href": "/transactions"
+          },
+          {
+            "text": "👤 마이페이지",
+            "href": "/mypage"
+          },
+          {
+            "text": "파트너 로그인",
+            "href": "/partner/login"
+          },
+          {
+            "text": "중개사 로그인",
+            "href": "/agent/login"
+          },
+          {
+            "text": "🤝 파트너등록",
+            "href": "/partner"
+          }
+        ],
+        "pageErrorCount": 0,
+        "blockedNonGet": 0,
+        "blockedExternal": 2,
+        "blockedApi": 4
+      }
+    ]
+  },
+  "auctionNavigation": {
+    "list_status": 200,
+    "items_in_sample": 10,
+    "sample_auction_id": 79117,
+    "detail_status": 301,
+    "detail_location": "/?building=11367&tab=auction&auction=79117"
+  },
+  "guards": [
+    {
+      "path": "/api/building/999999999",
+      "status": 404,
+      "expected_public_observation": "missing building"
+    },
+    {
+      "path": "/api/analysis/assets?building_id=15367",
+      "status": 401,
+      "expected_public_observation": "anonymous analysis denied"
+    }
+  ],
+  "limitations": [
+    "HTTP h1_text_fragments contains text fragments, not H1 element counts. Browser h1 arrays describe actual elements.",
+    "No indexation, traffic or conversion success inferred from metadata or loader counts.",
+    "Browser analytics, map SDK and non-allowlisted requests blocked; this is not a full interaction or performance test.",
+    "Standalone screenshot tool network and telemetry behavior was not controlled."
+  ]
+}

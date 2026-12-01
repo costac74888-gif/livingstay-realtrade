@@ -1,0 +1,22 @@
+# 홈앤스테이 공개 진입 URL 보호 초안 — 2026-12-01
+# 진단 표본이며 전체 광고/외부 유입 주소 목록이나 색인 허용 목록이 아니다.
+# 경로는 보존한다. 현재 잘못된 제목은 승인 후 기준선을 갱신할 수 있다.
+# 별도 인증 경로의 의도된 302/401 기준은 seo-geo-evidence.json을 참조한다.
+https://homenstay.com/
+https://homenstay.com/guide
+https://homenstay.com/listings
+https://homenstay.com/listings?channel=direct
+https://homenstay.com/listings?channel=broker
+https://homenstay.com/listings?channel=auction
+https://homenstay.com/auctions
+https://homenstay.com/transactions
+https://homenstay.com/building/15367
+https://homenstay.com/analysis
+https://homenstay.com/partner
+https://homenstay.com/partners-directory
+https://homenstay.com/notices
+https://homenstay.com/membership
+https://homenstay.com/terms
+https://homenstay.com/privacy
+# 기존 공매 상세는 200이 아닌 301 지도 진입이 정상이며, 기존 링크를 보존한다.
+https://homenstay.com/auctions/79117
