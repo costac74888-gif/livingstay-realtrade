@@ -10,6 +10,8 @@ from flask import Response, request
 
 # Deliberate allowlist: never enumerate listings, accounts, or signed report URLs.
 PUBLIC_PAGES = {
+    "/learn/lodging-transactions": ("숙박시설 실거래 비교 방법 · 홈앤스테이", "거래가와 호가, 면적·층·계약일·표본 수를 구분하고 숙박시설 실거래를 비교하는 방법을 알아보세요."),
+    "/learn/lodging-auctions": ("숙박시설 공매 확인사항 · 홈앤스테이", "감정가와 최저입찰가, 유찰 이력과 입찰 결과를 구분하고 숙박시설 공매 공고 원문을 확인하는 순서를 알아보세요."),
     "/": ("대한민국 숙박부동산 데이터 플랫폼 | 홈앤스테이", "숙박시설의 실거래가, 공개 매물과 공매 정보를 지도에서 확인하는 홈앤스테이입니다."),
     "/guide": ("이용안내 · 홈앤스테이", "홈앤스테이의 실거래 조회, 지도, 매물 등록과 분석 도구 이용 방법을 확인하세요."),
     "/listings": ("직거래 매물 목록 · 홈앤스테이", "개인·소유자가 직접 등록한 숙박시설의 공개 직거래 매물을 확인하세요."),
@@ -125,6 +127,77 @@ def building_exists(connection_factory, building_id):
                 cur.close()
         finally:
             conn.close()
+
+
+def public_building(connection_factory, building_id):
+    """One bounded SELECT of public master fields, without API/enrichment calls."""
+    conn = connection_factory()
+    cur = None
+    try:
+        cur = conn.cursor()
+        cur.execute("""
+            SELECT id, building_name, road_address, jibun_address,
+                   main_purps_nm, use_apr_day
+            FROM master_buildings WHERE id = %s
+        """, [building_id])
+        return cur.fetchone()
+    finally:
+        try:
+            if cur is not None:
+                cur.close()
+        finally:
+            conn.close()
+
+
+def render_public_building(document, building):
+    """Render in the real panel, using the same inert skeleton as main.js."""
+    skeleton = re.search(
+        r'<template id="buildingPanelTemplate">(.*?)</template>',
+        document, re.S,
+    )
+    panel = re.search(r'<aside class="side-panel">(.*?)</aside>', document, re.S)
+    if not skeleton or not panel:
+        raise ValueError("building panel template missing")
+
+    def text(key, missing="-"):
+        value = building.get(key)
+        return escape(str(value).strip(), quote=True) if value else missing
+
+    # Existing public title/address/card styles and IDs, not a separate SEO block.
+    header = f"""
+      <div class="bld-photo-shell is-empty">
+        <div id="bldPhotoWrap" class="bld-photo-wrap is-empty"></div>
+        <img class="bld-photo-empty-logo" src="/static/home_stay_footer_logo.png" alt="HOME &amp; STAY">
+        <div class="bld-photo-actions bld-photo-actions-left">
+          <a href="/" id="btnBackToList" class="bld-photo-action" aria-label="이전 목록으로" title="이전 목록으로">←</a>
+        </div>
+      </div>
+      <div id="bBuildingTitleRow" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+        <h1 id="bBuildingTitle" style="font-size:17px;font-weight:700;color:var(--ink);margin:0;">{text("building_name", "(건물명 미확인)")}</h1>
+      </div>
+      <div class="b-building-addresses" style="font-size:12px;color:var(--ink-soft);margin-bottom:12px;">
+        <div>도로명　{text("road_address")}</div>
+        <div>지번　　{text("jibun_address")}</div>
+      </div>"""
+    cells = "".join(
+        '<div class="b-bldg-cell"><div class="b-bldg-k">' + label +
+        '</div><div class="b-bldg-v">' + text(key) + '</div></div>'
+        for label, key in (("명칭", "building_name"), ("주용도", "main_purps_nm"),
+                           ("사용승인일", "use_apr_day"))
+    )
+    info = ('<div class="side-card-title">건축정보 <span class="side-sub">표제부</span></div>'
+            '<div class="b-bldg-grid">' + cells + '</div>')
+    body = skeleton.group(1).replace("{{BUILDING_HEADER}}", header).replace(
+        "{{BUILDING_INFO}}", info).replace("{{BUILDING_PARTNER}}", "")
+    building_id = int(building["id"])
+    body = body.replace('id="bHeaderCard"',
+                        f'id="bHeaderCard" data-public-building-id="{building_id}"')
+    replacement = (
+        '<template id="defaultSidePanelTemplate">' + panel.group(1) + '</template>'
+        f'<aside class="side-panel open" data-public-building-id="{building_id}">'
+        + body + '</aside>'
+    )
+    return document[:panel.start()] + replacement + document[panel.end():]
 
 
 def sitemap_xml(origin):

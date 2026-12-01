@@ -3348,7 +3348,9 @@ async function loadSideFavorites(){
    (static/building.html에 있던 HTML/차트 코드를 그대로 가져와 사용) */
 
 // 기본(홈) 좌측 패널의 원본 HTML을 최초 1회 저장해두고, "전체 목록으로" 복귀 시 되돌린다.
-const DEFAULT_SIDE_PANEL_HTML = document.querySelector(".side-panel").innerHTML;
+const DEFAULT_SIDE_PANEL_HTML = document.getElementById("defaultSidePanelTemplate")?.innerHTML
+  || document.querySelector(".side-panel").innerHTML;
+document.getElementById("defaultSidePanelTemplate")?.remove();
 
 // ---- 메인 좌측 패널: 행정(전국 신고율) + 위탁정보/운영지원업체(하우스키핑)/금융(등록 업체 수) 집계 ----
 // 등록 수가 이 값 미만이면 숫자를 노출하지 않고 모집 문구만 보여준다 (전속중개사/위탁/운영지원업체(하우스키핑)/금융 공통)
@@ -6626,119 +6628,13 @@ function _setupBuildingPanels(type, force=false){
 }
 
 function buildingPanelSkeleton(buildingId){
-  return `
-    <section class="side-card" id="bHeaderCard">
-      ${buildingPhotoSliderHtml()}
-      <div class="side-empty">불러오는 중…</div>
-    </section>
-    <section class="side-card" id="bRequestCard">
-      <div class="b-request-actions">
-        <button id="btnListingRequest" class="side-more b-request-listing">매물등록</button>
-        <button id="btnBuyRequest" class="side-more b-request-buy">매수의뢰</button>
-      </div>
-      <div class="b-request-privacy-note">직거래·중개 매물등록과 매수의뢰를 비공개로 진행할 수 있습니다.</div>
-    </section>
-    <section class="side-card" id="bSignalCard">
-      <div class="side-empty">불러오는 중…</div>
-    </section>
-    <section class="side-card" id="bApprovedRosterOperatingCard" style="display:none;">
-      <div id="bApprovedRosterOperatingBody"></div>
-    </section>
-    <section class="side-card b-tourism-data-card" id="bTourismDataCard" style="display:none;"></section>
-    <div id="bInlineTypeTabs" class="b-inline-tabs" role="tablist" aria-label="건물 상세 정보" style="display:none;">
-      <button type="button" id="bTabProperty" class="b-detail-tab active" data-panel="property" role="tab" aria-controls="bPropertyPanel" aria-selected="true" tabindex="0">부동산정보</button>
-      <button type="button" id="bTabOperations" class="b-detail-tab" data-panel="operations" role="tab" aria-controls="bOperationsPanel" aria-selected="false" tabindex="-1">운영정보</button>
-      <button type="button" id="bTabAuctions" class="b-detail-tab" data-panel="auctions" role="tab" aria-controls="bAuctionPanel" aria-selected="false" tabindex="-1" hidden>공매정보</button>
-    </div>
-    <section id="bOperationsPanel" class="b-detail-panel" role="tabpanel" aria-labelledby="bTabOperations" hidden></section>
-    <section id="bPropertyPanel" class="b-detail-panel" role="tabpanel" aria-labelledby="bTabProperty" hidden></section>
-    <section id="bAuctionPanel" class="b-detail-panel" role="tabpanel" aria-labelledby="bTabAuctions" hidden></section>
-
-    <section class="side-card" id="bAreaFilterCard" style="padding:10px 14px;">
-      <div style="display:flex; align-items:center; gap:8px;">
-        <label for="bAreaFilter" style="font-size:12px; color:var(--ink-soft); white-space:nowrap; font-weight:600;">전용면적 타입</label>
-        <select id="bAreaFilter" style="flex:1; font-size:12.5px; border:1px solid var(--line); border-radius:6px; padding:4px 8px; background:#fff; color:var(--ink); cursor:pointer;">
-          <option value="">전체</option>
-        </select>
-      </div>
-    </section>
-
-    <section class="side-card" id="bTrendCard">
-      <div class="side-card-title"><span id="bTrendTitle">실거래추세</span> <span class="side-sub" id="bTrendGranularityNote"></span></div>
-      <div class="side-chart-wrap"><canvas id="bTrendChart"></canvas></div>
-      <div class="side-legend">
-        <span><i class="lg-bar"></i>거래량</span>
-        <span><i class="lg-line"></i>평균 거래금액(만원)</span>
-      </div>
-      <div id="bTrendEmpty" class="side-empty" style="display:none;">실거래 내역이 없습니다.</div>
-    </section>
-
-    <section class="side-card" id="bTimelineCard" style="display:none;">
-      <div class="side-card-title">진행단계 <span class="side-sub">건축인허가</span></div>
-      <div id="bTimelineBody"></div>
-    </section>
-
-    <section class="side-card" id="bTxCard">
-      <div class="side-card-title"><span id="bTxTitle">실거래목록</span> <span class="side-sub" id="bTxTotalLabel"></span></div>
-      <div id="bTxTableWrap" style="overflow-x:auto;"><div class="side-empty">불러오는 중…</div></div>
-      <div id="bTxMoreWrap" style="display:none; text-align:center; margin-top:12px;">
-        <button id="bTxMore" class="side-more" style="width:auto; padding:7px 18px; margin-top:0;">더보기</button>
-      </div>
-      <div style="text-align:center; margin-top:8px;">
-        <a id="bTxAllLink" class="side-more" style="display:none; width:auto; padding:7px 18px; margin-top:0; text-decoration:none;" href="/transactions">이 건물 전체 실거래 보기 →</a>
-      </div>
-    </section>
-
-    <section class="side-card" id="bCampCard" style="display:none;">
-      <div class="side-card-title">캠핑장 안내</div>
-      <div id="bCampBody"></div>
-    </section>
-    <section class="side-card" id="bNonCampingOperationsCard" style="display:none;">
-      <div class="side-card-title">운영정보 <span class="side-sub">신뢰 가능한 시설 정보</span></div>
-      <div id="bNonCampingOperationsBody"></div>
-    </section>
-
-    <section class="side-card" id="bListingsCard" style="display:none;">
-      <div class="side-card-title">직거래 매물</div>
-      <div id="bListingsBody"></div>
-    </section>
-
-    <section class="side-card" id="bAgentCard" style="display:none;">
-      <div class="side-card-title">담당중개사</div>
-      <div id="bAgentBox"></div>
-    </section>
-    <section class="side-card" id="bLodgingOperatorCard" style="display:none;">
-      <div class="side-card-title">시설 운영 파트너</div><div id="bLodgingOperatorBox"></div>
-    </section>
-    <p id="bOperatorInfoDisclaimer" class="b-ops-disclaimer" style="display:none;">일부 운영정보와 인증 표시는 시설 운영자가 직접 등록한 내용이며, 실제 정보와 다를 수 있습니다.</p>
-    <section class="side-card" id="bReservationCard" style="display:none;"></section>
-    <section class="side-card" id="bOperatorSupportCard" style="display:none;">
-      <div class="side-card-title">운영지원 파트너</div><div id="bOperatorBox"></div>
-    </section>
-    <section class="side-card" id="bFinanceCard" style="display:none;">
-      <div class="side-card-title">금융 파트너</div><div id="bFinanceBox"></div>
-    </section>
-
-    <section class="side-card" id="bAdminCard">
-      <div class="side-card-title">행정 <span class="side-sub">숙박업영업신고율</span></div>
-      <div class="side-empty">불러오는 중…</div>
-    </section>
-
-    <section class="side-card" id="bBldgInfoCard">
-      <div class="side-card-title">건축정보 <span class="side-sub">표제부</span></div>
-      <div class="side-empty">불러오는 중…</div>
-    </section>
-
-    <section class="side-card" id="bStoresCard">
-      <div class="side-card-title">상가정보 <span class="side-sub">주변 상가업소</span></div>
-      <div class="side-soon">준비 중
-        <div class="side-soon-desc">주변 상가업소 정보를 준비하고 있습니다.</div>
-      </div>
-    </section>
-
-    <section class="side-card" id="bPartnerBannerCard">
-      ${partnerUnifiedBannerHTML(buildingId)}
-    </section>`;
+  return document.getElementById("buildingPanelTemplate").innerHTML
+    .replace("{{BUILDING_HEADER}}", () => buildingPhotoSliderHtml()
+      + '<div class="side-empty">불러오는 중…</div>')
+    .replace("{{BUILDING_INFO}}", () =>
+      '<div class="side-card-title">건축정보 <span class="side-sub">표제부</span></div>'
+      + '<div class="side-empty">불러오는 중…</div>')
+    .replace("{{BUILDING_PARTNER}}", () => partnerUnifiedBannerHTML(buildingId));
 }
 
 // opts.rawValue=true → value를 이스케이프하지 않고 innerHTML로 삽입 (HTML 배지 등에 사용)
@@ -7036,7 +6932,11 @@ async function loadBuildingHeader(id,{fromMap=false}={}){
     b = await res.json();
   } catch(e){
     if (!_isActiveBuilding(id, requestToken)) return;
-    headerCard.innerHTML = `<div class="side-empty">건물 정보를 불러오지 못했습니다.</div>`;
+    if (headerCard.querySelector("#bBuildingTitle")) {
+      headerCard.insertAdjacentHTML("beforeend", '<div class="side-empty">추가 정보를 불러오지 못했습니다. 공개 기본정보는 유지됩니다.</div>');
+    } else {
+      headerCard.innerHTML = `<div class="side-empty">건물 정보를 불러오지 못했습니다.</div>`;
+    }
     return;
   }
   if (!_isActiveBuilding(id, requestToken)) return;
@@ -7187,6 +7087,7 @@ async function loadBuildingHeader(id,{fromMap=false}={}){
   const buildingPhotos = Array.isArray(b.photos) ? b.photos : [];
   window.__auctionBuildingPhotoExtras=[];
 
+  delete headerCard.dataset.publicBuildingId;
   headerCard.innerHTML = `
     ${buildingPhotoSliderHtml()}
     <div id="bBuildingTitleRow" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
@@ -8695,7 +8596,22 @@ function renderBuildingPanel(id, options={}){
   if (sideTrendChart){ sideTrendChart.destroy(); sideTrendChart = null; }
   if (buildingDetailChart){ buildingDetailChart.destroy(); buildingDetailChart = null; }
 
-  panel.innerHTML = buildingPanelSkeleton(id);
+  if (Number(panel.dataset.publicBuildingId) !== Number(id)) {
+    // A late auth event may re-enter before the first API response. Keep the
+    // public nodes, but replace all other controls so handlers are not doubled.
+    const publicHeader = panel.querySelector("#bHeaderCard[data-public-building-id]");
+    const keepPublic = Number(publicHeader?.dataset.publicBuildingId) === Number(id);
+    const publicInfo = keepPublic ? panel.querySelector("#bBldgInfoCard") : null;
+    panel.innerHTML = buildingPanelSkeleton(id);
+    if (keepPublic) {
+      document.getElementById("bHeaderCard").replaceWith(publicHeader);
+      if (publicInfo) document.getElementById("bBldgInfoCard").replaceWith(publicInfo);
+    }
+  } else {
+    document.getElementById("bPartnerBannerCard").innerHTML = partnerUnifiedBannerHTML(id);
+    bCurrentName = document.getElementById("bBuildingTitle")?.textContent || "";
+  }
+  delete panel.dataset.publicBuildingId;
   panel.scrollTop = 0;
   panel.classList.remove("panel-collapsed");
   panel.classList.add("open"); // 모바일에서도 상세가 보이도록 패널을 펼친다
@@ -8719,7 +8635,10 @@ function renderBuildingPanel(id, options={}){
   };
   if(panel._buildingBackHandler)panel.removeEventListener("click",panel._buildingBackHandler);
   panel._buildingBackHandler = event => {
-    if (event.target.closest("#btnBackToList")) closeDetail();
+    if (event.target.closest("#btnBackToList")) {
+      event.preventDefault();
+      closeDetail();
+    }
   };
   panel.addEventListener("click",panel._buildingBackHandler);
   document.getElementById("btnListingRequest").addEventListener("click", () => {
@@ -9144,7 +9063,7 @@ async function loadPlatformStats(){
 }
 
 // 최초 로드: 기본 패널 초기화 후, URL이 /building/<id>면 자동으로 상세를 연다.
-initDefaultSidePanel();
+if (!document.querySelector(".side-panel")?.dataset.publicBuildingId) initDefaultSidePanel();
 loadBuildingCountLabel();
 initMapLegendSlider();
 (function(){

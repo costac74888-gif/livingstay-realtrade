@@ -197,6 +197,94 @@
 
   <!-- (좌측 패널 토글 버튼은 지도 위 플로팅 — #btnTogglePanel) -->
 
+  <!-- Shared inert skeleton: server and browser render into the same panel. -->
+  <template id="buildingPanelTemplate">
+    <section class="side-card" id="bHeaderCard">{{BUILDING_HEADER}}</section>
+    <section class="side-card" id="bRequestCard">
+      <div class="b-request-actions">
+        <button id="btnListingRequest" class="side-more b-request-listing">매물등록</button>
+        <button id="btnBuyRequest" class="side-more b-request-buy">매수의뢰</button>
+      </div>
+      <div class="b-request-privacy-note">직거래·중개 매물등록과 매수의뢰를 비공개로 진행할 수 있습니다.</div>
+    </section>
+    <section class="side-card" id="bSignalCard"><div class="side-empty">불러오는 중…</div></section>
+    <section class="side-card" id="bApprovedRosterOperatingCard" style="display:none;">
+      <div id="bApprovedRosterOperatingBody"></div>
+    </section>
+    <section class="side-card b-tourism-data-card" id="bTourismDataCard" style="display:none;"></section>
+    <div id="bInlineTypeTabs" class="b-inline-tabs" role="tablist" aria-label="건물 상세 정보" style="display:none;">
+      <button type="button" id="bTabProperty" class="b-detail-tab active" data-panel="property" role="tab" aria-controls="bPropertyPanel" aria-selected="true" tabindex="0">부동산정보</button>
+      <button type="button" id="bTabOperations" class="b-detail-tab" data-panel="operations" role="tab" aria-controls="bOperationsPanel" aria-selected="false" tabindex="-1">운영정보</button>
+      <button type="button" id="bTabAuctions" class="b-detail-tab" data-panel="auctions" role="tab" aria-controls="bAuctionPanel" aria-selected="false" tabindex="-1" hidden>공매정보</button>
+    </div>
+    <section id="bOperationsPanel" class="b-detail-panel" role="tabpanel" aria-labelledby="bTabOperations" hidden></section>
+    <section id="bPropertyPanel" class="b-detail-panel" role="tabpanel" aria-labelledby="bTabProperty" hidden></section>
+    <section id="bAuctionPanel" class="b-detail-panel" role="tabpanel" aria-labelledby="bTabAuctions" hidden></section>
+    <section class="side-card" id="bAreaFilterCard" style="padding:10px 14px;">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <label for="bAreaFilter" style="font-size:12px; color:var(--ink-soft); white-space:nowrap; font-weight:600;">전용면적 타입</label>
+        <select id="bAreaFilter" style="flex:1; font-size:12.5px; border:1px solid var(--line); border-radius:6px; padding:4px 8px; background:#fff; color:var(--ink); cursor:pointer;">
+          <option value="">전체</option>
+        </select>
+      </div>
+    </section>
+    <section class="side-card" id="bTrendCard">
+      <div class="side-card-title"><span id="bTrendTitle">실거래추세</span> <span class="side-sub" id="bTrendGranularityNote"></span></div>
+      <div class="side-chart-wrap"><canvas id="bTrendChart"></canvas></div>
+      <div class="side-legend">
+        <span><i class="lg-bar"></i>거래량</span>
+        <span><i class="lg-line"></i>평균 거래금액(만원)</span>
+      </div>
+      <div id="bTrendEmpty" class="side-empty" style="display:none;">실거래 내역이 없습니다.</div>
+    </section>
+    <section class="side-card" id="bTimelineCard" style="display:none;">
+      <div class="side-card-title">진행단계 <span class="side-sub">건축인허가</span></div>
+      <div id="bTimelineBody"></div>
+    </section>
+    <section class="side-card" id="bTxCard">
+      <div class="side-card-title"><span id="bTxTitle">실거래목록</span> <span class="side-sub" id="bTxTotalLabel"></span></div>
+      <div id="bTxTableWrap" style="overflow-x:auto;"><div class="side-empty">불러오는 중…</div></div>
+      <div id="bTxMoreWrap" style="display:none; text-align:center; margin-top:12px;">
+        <button id="bTxMore" class="side-more" style="width:auto; padding:7px 18px; margin-top:0;">더보기</button>
+      </div>
+      <div style="text-align:center; margin-top:8px;">
+        <a id="bTxAllLink" class="side-more" style="display:none; width:auto; padding:7px 18px; margin-top:0; text-decoration:none;" href="/transactions">이 건물 전체 실거래 보기 →</a>
+      </div>
+    </section>
+    <section class="side-card" id="bCampCard" style="display:none;">
+      <div class="side-card-title">캠핑장 안내</div><div id="bCampBody"></div>
+    </section>
+    <section class="side-card" id="bNonCampingOperationsCard" style="display:none;">
+      <div class="side-card-title">운영정보 <span class="side-sub">신뢰 가능한 시설 정보</span></div><div id="bNonCampingOperationsBody"></div>
+    </section>
+    <section class="side-card" id="bListingsCard" style="display:none;">
+      <div class="side-card-title">직거래 매물</div><div id="bListingsBody"></div>
+    </section>
+    <section class="side-card" id="bAgentCard" style="display:none;">
+      <div class="side-card-title">담당중개사</div><div id="bAgentBox"></div>
+    </section>
+    <section class="side-card" id="bLodgingOperatorCard" style="display:none;">
+      <div class="side-card-title">시설 운영 파트너</div><div id="bLodgingOperatorBox"></div>
+    </section>
+    <p id="bOperatorInfoDisclaimer" class="b-ops-disclaimer" style="display:none;">일부 운영정보와 인증 표시는 시설 운영자가 직접 등록한 내용이며, 실제 정보와 다를 수 있습니다.</p>
+    <section class="side-card" id="bReservationCard" style="display:none;"></section>
+    <section class="side-card" id="bOperatorSupportCard" style="display:none;">
+      <div class="side-card-title">운영지원 파트너</div><div id="bOperatorBox"></div>
+    </section>
+    <section class="side-card" id="bFinanceCard" style="display:none;">
+      <div class="side-card-title">금융 파트너</div><div id="bFinanceBox"></div>
+    </section>
+    <section class="side-card" id="bAdminCard">
+      <div class="side-card-title">행정 <span class="side-sub">숙박업영업신고율</span></div>
+      <div class="side-empty">불러오는 중…</div>
+    </section>
+    <section class="side-card" id="bBldgInfoCard">{{BUILDING_INFO}}</section>
+    <section class="side-card" id="bStoresCard">
+      <div class="side-card-title">상가정보 <span class="side-sub">주변 상가업소</span></div>
+      <div class="side-soon">준비 중<div class="side-soon-desc">주변 상가업소 정보를 준비하고 있습니다.</div></div>
+    </section>
+    <section class="side-card" id="bPartnerBannerCard">{{BUILDING_PARTNER}}</section>
+  </template>
   <!-- 지도 위 좌측 플로팅 패널 -->
   <aside class="side-panel">
 

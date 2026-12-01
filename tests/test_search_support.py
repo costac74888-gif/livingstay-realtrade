@@ -6,8 +6,10 @@ from html.parser import HTMLParser
 from pathlib import Path
 import re
 import sys
+from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock
+from urllib.parse import quote, unquote
 from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,7 +20,7 @@ from flask_compress import Compress
 from werkzeug.datastructures import MultiDict
 from search_support import (
     CHANNELS, PUBLIC_PAGES, apply_metadata, building_exists, page_policy,
-    register_search_support, sitemap_xml,
+    public_building, register_search_support, render_public_building, sitemap_xml,
 )
 
 ORIGIN = "https://homenstay.com"
@@ -44,9 +46,33 @@ def route_namespace():
     route = next(n for n in nodes if isinstance(n, ast.FunctionDef) and n.name == "building_page")
     namespace = {"app": app, "request": request, "abort": abort,
                  "building_exists": building_exists, "get_conn": Mock(),
+                 "public_building": public_building, "page_policy": page_policy,
                  "_serve_app_shell": Mock(return_value=Response("<html><head></head><body>existing panel</body></html>"))}
     exec(compile(ast.Module(body=[route], type_ignores=[]), "app.py", "exec"), namespace)
     return app, namespace
+
+
+def shell_document(record=None):
+    """Real shell renderer with empty env and no app boot, APIs or credentials."""
+    nodes = ast.parse((ROOT / "app.py").read_text()).body
+    shell = next(n for n in nodes if isinstance(n, ast.FunctionDef) and n.name == "_serve_app_shell")
+    namespace = {
+        "os": SimpleNamespace(environ={}), "unquote": unquote, "quote": quote,
+        "Response": Response, "_html": html, "re": re, "SERVER_BOOT_V": "offline",
+        "_frontend_html_path": lambda name: ROOT / "static" / name,
+        "_default_share_meta": lambda: dict(title="홈앤스테이", description="공개 안내", image="", url=ORIGIN),
+        "_building_share_meta": Mock(side_effect=AssertionError("No additional DB query")),
+        "_share_text": lambda value, limit: str(value or "")[:limit],
+        "_public_base_url": lambda: ORIGIN,
+        "_show_unclassified_legend": lambda: False,
+        "_inject_asset_version": lambda document: document,
+        "_inject_ga4": lambda document: document,
+        "render_public_building": render_public_building,
+    }
+    exec(compile(ast.Module(body=[shell], type_ignores=[]), "app.py", "exec"), namespace)
+    response = namespace["_serve_app_shell"](
+        record["id"] if record else None, public_record=record)
+    return response.get_data(as_text=True)
 
 
 class SearchSupportTest(unittest.TestCase):
@@ -177,6 +203,125 @@ class SearchSupportTest(unittest.TestCase):
     def test_app_registers_metadata_after_compression(self):
         source = (ROOT / "app.py").read_text()
         self.assertLess(source.index("Compress(app)"), source.index("register_search_support(app, _public_base_url)"))
+
+
+class SearchContentTest(unittest.TestCase):
+    record = {"id": 91, "building_name": "검증용 숙박건물", "road_address": "서울특별시 테스트로 1",
+              "jibun_address": "서울특별시 테스트동 1", "main_purps_nm": "숙박시설",
+              "use_apr_day": "2020-03-04"}
+
+    def test_public_query_only_reads_explicit_fields_and_closes_on_failure(self):
+        conn = Mock()
+        conn.cursor.return_value.fetchone.return_value = self.record
+        self.assertEqual(public_building(lambda: conn, 91), self.record)
+        query, args = conn.cursor.return_value.execute.call_args.args
+        self.assertEqual(args, [91])
+        self.assertEqual(re.findall(r"\b(?:SELECT|UPDATE|INSERT|DELETE)\b", query), ["SELECT"])
+        self.assertNotIn("*", query)
+        self.assertNotRegex(query, r"listing|users|phone|email|operating")
+        conn.commit.assert_not_called()
+        conn.close.assert_called_once()
+        conn = Mock()
+        conn.cursor.return_value.execute.side_effect = RuntimeError("offline")
+        with self.assertRaises(RuntimeError):
+            public_building(lambda: conn, 91)
+        conn.cursor.return_value.close.assert_called_once()
+        conn.close.assert_called_once()
+
+    def test_actual_route_passes_public_record_but_never_for_private_queries(self):
+        app, namespace = route_namespace()
+        conn = namespace["get_conn"].return_value
+        conn.cursor.return_value.fetchone.return_value = self.record
+        with app.test_client() as client:
+            for suffix in ("", "?utm_source=example"):
+                self.assertEqual(client.get("/building/91" + suffix).status_code, 200)
+                namespace["_serve_app_shell"].assert_called_with(91, public_record=self.record)
+            for suffix in ("?listing=42", "?listing=bad", "?share=secret", "?token=secret",
+                           "?auction=4", "?q=private"):
+                namespace["_serve_app_shell"].reset_mock()
+                self.assertEqual(client.get("/building/91" + suffix).status_code, 200)
+                self.assertNotIn("public_record", namespace["_serve_app_shell"].call_args.kwargs)
+            conn.cursor.return_value.fetchone.return_value = None
+            self.assertEqual(client.get("/building/99999999").status_code, 404)
+            namespace["get_conn"].side_effect = RuntimeError("unavailable")
+            self.assertEqual(client.get("/building/91").status_code, 503)
+
+    def test_initial_body_uses_existing_panel_not_hidden_or_extra_seo_content(self):
+        source = (ROOT / "static/index.html").read_text()
+        result = render_public_building(source, self.record)
+        panel = re.search(r'<aside class="side-panel open"[^>]*>(.*?)</aside>', result, re.S).group(1)
+        for value in self.record.values():
+            if isinstance(value, str):
+                self.assertIn(value, panel)
+        self.assertIn('id="bHeaderCard"', panel)
+        self.assertIn('id="bBldgInfoCard"', panel)
+        self.assertIn('id="defaultSidePanelTemplate"', result)
+        self.assertNotIn("{{BUILDING_", panel)
+        self.assertNotIn("<noscript", panel)
+        self.assertNotIn('id="bBuildingTitle" hidden', panel)
+        self.assertEqual(panel.count('id="bBuildingTitle"'), 1)
+        default = re.search(r'<template id="defaultSidePanelTemplate">(.*?)</template>', result, re.S).group(1)
+        original = re.search(r'<aside class="side-panel">(.*?)</aside>', source, re.S).group(1)
+        self.assertEqual(default, original)
+        self.assertNotIn(self.record["building_name"], default)
+        # Initial interactive structure is the exact same skeleton used by JS.
+        template = re.search(r'<template id="buildingPanelTemplate">(.*?)</template>', source, re.S).group(1)
+        expected_ids = {a["id"] for _, a in Tags(template).tags if "id" in a}
+        rendered_ids = {a["id"] for _, a in Tags(panel).tags if "id" in a}
+        self.assertTrue(expected_ids.issubset(rendered_ids))
+
+    def test_actual_shell_has_public_metadata_and_no_unresolved_environment_keys(self):
+        document = shell_document(self.record)
+        self.assertIn("검증용 숙박건물 건물정보·실거래", html.unescape(document))
+        self.assertIn('data-public-building-id="91"', document)
+        for key in ("{{KAKAO_JS_KEY}}", "{{TOUR_API_SERVICE_KEY}}", "{{PAGE_TITLE}}"):
+            self.assertNotIn(key, document)
+        self.assertNotIn('data-public-building-id=', shell_document())
+
+    def test_escaping_missing_fields_and_fail_closed_missing_template(self):
+        source = (ROOT / "static/index.html").read_text()
+        result = render_public_building(source, {
+            "id": 91, "building_name": '</h1><script>alert("x")</script>',
+            "road_address": '"><img src=x onerror=alert(1)>',
+            "jibun_address": None, "main_purps_nm": None, "use_apr_day": None,
+            "phone": "DO_NOT_RENDER_PHONE", "private_report": "PRIVATE_REPORT",
+        })
+        self.assertIn("&lt;script&gt;", result)
+        self.assertNotIn('<script>alert("x")', result)
+        self.assertNotIn("DO_NOT_RENDER_PHONE", result)
+        self.assertNotIn("PRIVATE_REPORT", result)
+        with self.assertRaises(ValueError):
+            render_public_building("<html></html>", self.record)
+
+    def test_educational_routes_have_static_content_sources_and_unique_metadata(self):
+        nodes = ast.parse((ROOT / "app.py").read_text()).body
+        app = Flask(__name__)
+        namespace = {"app": app, "_serve_static_html": lambda name: (ROOT / "static" / name).read_text()}
+        funcs = [n for n in nodes if isinstance(n, ast.FunctionDef) and n.name in
+                 ("learn_lodging_transactions_page", "learn_lodging_auctions_page")]
+        self.assertEqual(len(funcs), 2)
+        exec(compile(ast.Module(body=funcs, type_ignores=[]), "app.py", "exec"), namespace)
+        register_search_support(app, lambda: ORIGIN)
+        titles = set()
+        with app.test_client() as client:
+            for path in ("/learn/lodging-transactions", "/learn/lodging-auctions"):
+                response = client.get(path)
+                self.assertEqual(response.status_code, 200)
+                document = response.get_data(as_text=True)
+                tags = Tags(document)
+                titles.add(re.search("<title>(.*?)</title>", document).group(1))
+                self.assertEqual(len(tags.find("h1")), 1)
+                self.assertGreaterEqual(len(tags.find("h2")), 5)
+                self.assertIn("2026-12-01", document)
+                self.assertIn("투자·법률 판단을 대체하지 않습니다", document)
+                self.assertEqual(tags.find("link", rel="canonical")[0]["href"], ORIGIN + path)
+                self.assertNotIn('name="robots"', document)
+                self.assertTrue(any(a["href"].startswith("https://") for a in tags.find("a")))
+        self.assertEqual(len(titles), 2)
+        guide = (ROOT / "static/guide.html").read_text()
+        for path in ("/learn/lodging-transactions", "/learn/lodging-auctions"):
+            self.assertEqual(guide.count('href="' + path + '"'), 1)
+            self.assertIn((ORIGIN + path).encode(), sitemap_xml(ORIGIN))
 
 
 if __name__ == "__main__":

@@ -399,7 +399,10 @@ def _building_share_meta(building_id, listing_id=None):
 
 app = Flask(__name__, static_folder="static")
 Compress(app)   # gzip 응답 압축 (API JSON + HTML 전체)
-from search_support import building_exists, register_search_support
+from search_support import (
+    building_exists, page_policy, public_building, register_search_support,
+    render_public_building,
+)
 register_search_support(app, _public_base_url)
 
 
@@ -695,7 +698,7 @@ if not _bjdong_file_ok:
 # ────────────────────────────────────────────────────────────────────────────
 
 
-def _serve_app_shell(building_id=None, listing_id=None):
+def _serve_app_shell(building_id=None, listing_id=None, public_record=None):
     # 정적 index.html을 읽어 카카오맵 JS 키와 브라우저용 TourAPI 키를
     # 서버에서 주입해 서빙한다. TourAPI 키는 클라이언트 호출에 사용되므로
     # HTML을 보는 사용자에게 노출되며, data.go.kr에서 발급한 공개 호출키만
@@ -707,8 +710,17 @@ def _serve_app_shell(building_id=None, listing_id=None):
         html = f.read()
     share_meta = (
         _building_share_meta(building_id, listing_id)
-        if building_id is not None else _default_share_meta()
+        if building_id is not None and public_record is None else _default_share_meta()
     )
+    if public_record is not None:
+        html = render_public_building(html, public_record)
+        name = _share_text(public_record.get("building_name"), 80) or "건물명 미확인"
+        address = _share_text(public_record.get("road_address") or public_record.get("jibun_address"), 130)
+        share_meta.update(
+            title=f"{name} 건물정보·실거래 | 홈앤스테이",
+            description=f"{address + ' · ' if address else ''}{name}의 공개 건축정보와 실거래를 확인하세요.",
+            url=_public_base_url() + f"/building/{building_id}",
+        )
     for key, value in {
         "{{PAGE_TITLE}}": share_meta["title"],
         "{{META_DESCRIPTION}}": share_meta["description"],
@@ -798,18 +810,27 @@ def chart_js_vendor():
 def building_page(building_id):
     """건물 상세 — 별도 페이지가 아니라 홈화면(index.html)을 그대로 서빙한다.
 
-    상세 내용은 프런트(main.js renderBuildingPanel)에서 좌측 패널 안에 그린다.
+    공개 기본정보는 최초 HTML의 좌측 패널 안에 제공하고, 프런트는 같은 패널을
+    이어서 초기화한다. 매물·공유 등 검색 제외 쿼리는 기존 셸을 유지한다.
     새로고침/공유 링크로 /building/<id>에 직접 들어와도 index.html이 로드되며,
     main.js가 URL을 확인해 자동으로 해당 건물 상세를 좌측 패널에 표시한다.
     (static/building.html은 롤백 대비 남겨두되 더 이상 서빙하지 않는다.)
     """
+    policy = page_policy(request.path, request.args)
+    record = None
     try:
-        exists = building_exists(get_conn, building_id)
+        if policy and not policy["noindex"]:
+            record = public_building(get_conn, building_id)
+            exists = record is not None
+        else:
+            exists = building_exists(get_conn, building_id)
     except Exception as exc:
         app.logger.warning("건물 페이지 존재 확인 실패 (%s)", type(exc).__name__)
         abort(503)
     if not exists:
         abort(404)
+    if record is not None:
+        return _serve_app_shell(building_id, public_record=record)
     return _serve_app_shell(building_id, request.args.get("listing", type=int))
 
 
@@ -8296,6 +8317,16 @@ def _frontend_html_path(filename):
 def guide_page():
     """이용안내 페이지 — 로그인 여부 무관 항상 접근 가능."""
     return _serve_static_html("guide.html")
+
+
+@app.get("/learn/lodging-transactions")
+def learn_lodging_transactions_page():
+    return _serve_static_html("learn-lodging-transactions.html")
+
+
+@app.get("/learn/lodging-auctions")
+def learn_lodging_auctions_page():
+    return _serve_static_html("learn-lodging-auctions.html")
 
 
 @app.route("/analysis")
