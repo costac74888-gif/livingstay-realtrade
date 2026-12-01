@@ -199,12 +199,16 @@ class AdviceTests(unittest.TestCase):
         changed = set(subprocess.check_output(
             ["git", "diff", "--name-only", "HEAD"], text=True).splitlines())
         self.assertFalse(changed & {
-            "datasync_controls.py", "scheduled_sync.py"})
+            "datasync_controls.py"})
         # 연결 관리와 종료 훅 수정은 운영 안정화 범위다. 파일 전체를 금지하면
         # 스키마·기동 설정을 보존한 정상 수정도 실패하므로 보호 대상을 직접 비교한다.
         for filename, protected in (
             ("db.py", {"init_db", "SCHEMA_VERSION"}),
             ("gunicorn.conf.py", {"timeout", "workers", "preload_app", "post_fork"}),
+            # The approved daily/weekly calendar may change scheduling and
+            # regular title budgets, but must retain collector lock ownership.
+            ("scheduled_sync.py", {"_acquire_lock", "_release_lock", "_lock_id_for_stage",
+                                   "_activity_lock_id_for_stage", "_master_gate_mode"}),
         ):
             def protected_definitions(source):
                 result = {}
@@ -263,7 +267,12 @@ class AdviceTests(unittest.TestCase):
                     before = ast.dump(ast.parse('["--status-key", _TITLE_INFO_META_KEY, "--sleep", "0.05"]', mode="eval").body)
                     after = ast.dump(ast.parse('["--status-key", _TITLE_INFO_META_KEY, "--adopt", "--continuous", "--batch-limit", "1000", "--sleep", "1.0"]', mode="eval").body)
                     expected = expected.replace(before, after)
-                self.assertEqual(new.get(name), expected, name)
+            if name == "admin_scheduled_sync_status":
+                expected = expected.replace(
+                    "Constant(value='실거래 02:00 · 농어촌민박/한옥 02:10 · 나머지 02:30')",
+                    "Name(id='SCHEDULE_DESCRIPTION', ctx=Load())",
+                )
+            self.assertEqual(new.get(name), expected, name)
         self.assertNotIn("os.environ[", Path("datasync_transport_advice.py").read_text())
 
 

@@ -65,7 +65,8 @@ class ScheduledSyncPlanTests(unittest.TestCase):
     def test_gocamping_web_enrichment_runs_weekly_with_bounded_batch(self):
         stage = scheduled_sync.STAGE_MAP["gocamping_web"]
         self.assertFalse(stage.is_due(0))
-        self.assertTrue(stage.is_due(6))
+        self.assertTrue(stage.is_due(5))
+        self.assertFalse(stage.is_due(6))
         self.assertEqual(stage.command[0], "backfill_gocamping_web.py")
         self.assertIn("300", stage.command)
         self.assertIn(
@@ -493,7 +494,7 @@ class ScheduledSyncPlanTests(unittest.TestCase):
         }
         stages = scheduled_sync.prepare_stage_statuses(previous, weekday=5)
         self.assertEqual(stages["building_registry"]["state"], "pending")
-        self.assertEqual(stages["building_permits"]["state"], "pending")
+        self.assertEqual(stages["building_permits"]["state"], "skipped")
 
     def test_manual_retry_runs_only_failed_or_interrupted_stages(self):
         previous = {

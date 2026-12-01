@@ -243,6 +243,22 @@ def action_items(cur, limit=500):
     for r in cur.fetchall():
         add("urgent", _item("sync_failure", r, f"동기화 실패 #{r['id']}", "high", False))
 
+    # Only the separately approved monitor writes these; reads never send alerts.
+    cur.execute("""SELECT value FROM app_meta
+                   WHERE key LIKE 'sync_automation_alert:%%'
+                     AND value::jsonb->>'active'='true'
+                   ORDER BY updated_at DESC LIMIT %s""", (limit,))
+    for r in cur.fetchall():
+        try:
+            alert = json.loads(r["value"])
+            add("urgent", _item(
+                "sync_failure",
+                {"id": alert["id"], "created_at": alert["created_at"]},
+                alert["label"], "high", False,
+            ))
+        except (ValueError, TypeError, KeyError):
+            continue
+
     # 첫 평가일부터 30일이 지난 뒤에만 추가 4회 호출의 실효성을 판단한다.
     cur.execute("""
         WITH bounds AS (

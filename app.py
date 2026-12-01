@@ -19607,6 +19607,13 @@ _SCHEDULED_SYNC_STAGES = (
     ("realty", "건물 내 부동산", "중개·상가", "매일"),
     ("stores", "건물 내 상가", "중개·상가", "매일"),
 )
+from sync_calendar import (
+    ALL_STAGES as _CALENDAR_STAGES, cadence as _calendar_cadence, SCHEDULE_DESCRIPTION,
+)
+_SCHEDULED_SYNC_STAGES = tuple(
+    (key, label, group, _calendar_cadence(key) if key in _CALENDAR_STAGES else cadence)
+    for key, label, group, cadence in _SCHEDULED_SYNC_STAGES
+)
 _SCHEDULED_SYNC_TARGETS = {
     "building_geocode": (
         "SELECT COUNT(*) AS c FROM master_buildings",
@@ -20819,9 +20826,7 @@ def admin_scheduled_sync_status():
         "finished_at": _kst_label(status.get("finished_at")),
         "last_success_at": _kst_label(status.get("last_success_at")),
         "current_stage": status.get("current_stage"),
-        "schedule": status.get("schedule") or (
-            "실거래 02:00 · 농어촌민박/한옥 02:10 · 나머지 02:30"
-        ),
+        "schedule": status.get("schedule") or SCHEDULE_DESCRIPTION,
         "stages": stages,
         "error": error,
         "retryable": bool(
@@ -20841,6 +20846,25 @@ def admin_scheduled_sync_status():
         } if scheduled_evidence else None,
         "source": status.get("source"),
     })
+
+
+@app.get("/api/admin/sync-automation")
+@require_admin
+def admin_sync_automation():
+    """Read-only schedule evidence. Never dispatch collectors or alerts on GET."""
+    from sync_automation import overview, read_records
+    with get_conn() as conn:
+        with conn.cursor() as cur:
+            payload = overview(read_records(cur))
+    labels = {key: label for key, label, *_ in _SCHEDULED_SYNC_STAGES}
+    labels.update({
+        "lodging_source_review": "숙박 원본·승인 확인",
+        "tourapi_photos": "건물사진 누락 보완",
+        "gocamping_web": "고캠핑 홈페이지·상세 보강",
+    })
+    for stage in payload["stages"]:
+        stage["label"] = labels.get(stage["key"], stage["key"])
+    return jsonify(ok=True, **payload)
 
 
 _LODGING_SOURCE_DEFS = (

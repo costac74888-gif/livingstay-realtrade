@@ -201,6 +201,11 @@ class BoardTests(unittest.TestCase):
                 before = ast.dump(ast.parse('["--status-key", _TITLE_INFO_META_KEY, "--sleep", "0.05"]', mode="eval").body)
                 after = ast.dump(ast.parse('["--status-key", _TITLE_INFO_META_KEY, "--adopt", "--continuous", "--batch-limit", "1000", "--sleep", "1.0"]', mode="eval").body)
                 expected = expected.replace(before, after)
+            if name == "admin_scheduled_sync_status":
+                expected = expected.replace(
+                    "Constant(value='실거래 02:00 · 농어촌민박/한옥 02:10 · 나머지 02:30')",
+                    "Name(id='SCHEDULE_DESCRIPTION', ctx=Load())",
+                )
             self.assertEqual(new.get(name), expected, name)
         node = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef)
                     and n.name == "admin_datasync_board")

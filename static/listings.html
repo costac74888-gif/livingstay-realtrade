@@ -135,6 +135,24 @@
   .td-date   { font-size: 11.5px; color: var(--ink-soft); white-space: nowrap; }
   .td-action { text-align: center; white-space: nowrap; }
   .td-bldg   { font-weight: 600; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ls-auction-board-row { cursor:pointer; }
+  .ls-auction-board-row:focus-visible, .ls-auction-card:focus-visible { outline:3px solid var(--brass); outline-offset:2px; }
+  .ls-auction-board-row .td-bldg { max-width:300px; white-space:normal; }
+  .ls-auction-board-row .td-auction-price { white-space:nowrap; font-weight:700; color:var(--brass-dark); }
+  .ls-auction-board-row .td-auction-meta { white-space:nowrap; color:var(--ink-soft); font-size:12px; }
+  .ls-photo-source { display:block; margin-top:3px; color:var(--ink-soft); font-size:9px; line-height:1.2; white-space:normal; }
+  .ls-auction-card { position:relative; }
+  .ls-auction-card .ls-card-photo-right { flex-shrink:0; }
+  .ls-auction-card .ls-auction-thumb { width:100%; height:100%; object-fit:cover; display:block; }
+  .ls-auction-photo { display:block; width:100%; height:100%; position:relative; }
+  .ls-auction-photo img { display:block; }
+  .ls-auction-photo [hidden] { display:none !important; }
+  .ls-auction-photo .ls-photo-source { position:absolute;left:0;right:0;bottom:0;margin:0;padding:2px 3px;background:rgba(35,45,56,.72);color:#fff;font-size:8px; }
+  .ls-auction-card .ls-card-photo-right .ls-auction-photo-missing { width:100%;height:100%;border:0;border-radius:0;font-size:0; }
+  .ls-auction-board .ls-auction-photo-missing { display:inline-flex; }
+  .ls-board-tbl.ls-auction-board { min-width:680px;table-layout:auto; }
+  .ls-auction-status { display:inline-block; padding:2px 6px; border-radius:4px; background:#e8eef7; color:#214b82; font-size:10px; font-weight:800; }
+  .ls-auction-empty-cell { padding:30px 12px !important; text-align:center; color:var(--ink-soft); }
 
   /* ── 채팅 / 공유 버튼 ── */
   .listing-chat-btn {
@@ -287,7 +305,6 @@
   @media (max-width: 520px) {
     .listings-page  { padding: 16px 12px 60px; }
     .listings-title { font-size: 18px; }
-    .ls-view-tabs button[data-view="board"] { display: none; }
     .ls-filter-grid { grid-template-columns: 1fr 1fr; }
     .ls-filter-grid .field:nth-child(1) { order: 1; }
     .ls-filter-grid .field:nth-child(2) { order: 2; }
@@ -297,7 +314,7 @@
     .ls-filter-grid .field:nth-child(7) { order: 6; }
     .ls-filter-grid .field.ls-field-building { grid-column: 1 / -1; order: 7; }
     .ls-filter-grid .btn-search { grid-column: 1 / -1; order: 8; }
-    /* 게시판형 모바일: 전용㎡·최근 수정일·공유 숨김 → [사진|건물명|유형|희망가|채팅] 5열만 노출 */
+    /* 게시판형 모바일 */
     .ls-hide-mobile { display: none !important; }
     .ls-board-tbl { min-width: 0; table-layout: fixed; }
     .td-photo { width: 50px; }
@@ -385,10 +402,15 @@
         <label>공매 정렬</label>
         <select id="lsAuctionSort">
           <option value="deadline">입찰 마감순</option><option value="deadline_desc">입찰 마감 역순</option>
-          <option value="discount">최저가율 낮은순</option><option value="ratio_desc">최저가율 높은순</option>
+          <option value="ratio_asc">최저가율 낮은순</option><option value="ratio_desc">최저가율 높은순</option>
           <option value="appraisal_asc">감정가 낮은순</option><option value="appraisal_desc">감정가 높은순</option>
           <option value="price_asc">최저입찰가 낮은순</option><option value="price_desc">최저입찰가 높은순</option>
-          <option value="failed_desc">유찰 많은순</option><option value="new">최신 등록순</option>
+          <option value="failed_asc">유찰 적은순</option><option value="failed_desc">유찰 많은순</option>
+          <option value="new">최신 등록순</option><option value="new_asc">오래된 등록순</option>
+          <option value="category_asc">분류 오름차순</option><option value="category_desc">분류 내림차순</option>
+          <option value="address_asc">주소 오름차순</option><option value="address_desc">주소 내림차순</option>
+          <option value="area_asc">면적 낮은순</option><option value="area_desc">면적 높은순</option>
+          <option value="status_asc">상태 오름차순</option><option value="status_desc">상태 내림차순</option>
         </select>
       </div>
       <div class="field">
@@ -435,8 +457,8 @@
     <button type="button" data-disclosure-scope="limited" role="tab" aria-selected="false">제한공개</button>
   </div>
   <div class="ls-view-tabs">
-    <button data-view="board" class="active">📋 게시판형</button>
-    <button data-view="card">🖼 카드형</button>
+    <button type="button" data-view="board" class="active" aria-pressed="true">게시판형</button>
+    <button type="button" data-view="card" aria-pressed="false">카드형</button>
     <button type="button" id="lsUrgentToggle" class="ls-urgent-toggle" aria-pressed="false">급매</button>
     <span class="ls-count" id="lsTotalCount"></span>
   </div>
@@ -464,6 +486,7 @@
         <tbody id="lsBoardBody">
           <tr><td colspan="11" class="listings-loading">불러오는 중…</td></tr>
         </tbody>
+        <tbody id="lsAuctionBoardBody" style="display:none;"></tbody>
       </table>
     </div>
     <!-- 카드형 -->
@@ -496,7 +519,7 @@
   function esc(s){ const d = document.createElement("div"); d.textContent = s || ""; return d.innerHTML; }
   function fmtN(v){ return v != null ? Number(v).toLocaleString() : "-"; }
   function formatKrw(v){ return v != null && Number.isFinite(Number(v)) ? fmtN(Math.round(Number(v))) + "만원" : "-"; }
-  function formatAuctionWon(v){ return v != null && Number.isFinite(Number(v)) ? Math.round(Number(v)).toLocaleString("ko-KR") + "원" : "가격 정보 없음"; }
+  function formatAuctionWon(v){ const n=auctionNumeric(v); return n!==null ? Math.round(n).toLocaleString("ko-KR") + "원" : "가격 정보 없음"; }
   function fmtPrice(deal_type, price_krw, monthly_rent_krw, price_krw_max){
     if (typeof window.formatLrPrice === "function")
       return window.formatLrPrice(deal_type, price_krw, monthly_rent_krw, price_krw_max);
@@ -565,6 +588,7 @@
 
   // ── 상태 ──────────────────────────────────────────────────────────────
   const boardBody = document.getElementById("lsBoardBody");
+  const auctionBoardBody = document.getElementById("lsAuctionBoardBody");
   const cardGrid  = document.getElementById("lsCardGrid");
   const moreBtn   = document.getElementById("listingsMore");
   const countEl   = document.getElementById("lsTotalCount");
@@ -594,6 +618,9 @@
   let offset = 0;
   const PAGE = 20;
   let loading = false;
+  let loadRequestId = 0;
+  let queuedLoad = null;
+  let activeLoadController = null;
   let totalLoaded = 0;
 
   let myChattingIds = new Set();
@@ -602,11 +629,48 @@
   let boardSortDirection = "asc";
   let auctionSort = "deadline";
   let auctionPages = 1;
-  let nonAuctionView = "card";
+  const boardHeadRow = document.querySelector(".ls-board-tbl thead tr");
+  const directBoardHeader = boardHeadRow.innerHTML;
+  const AUCTION_SORT_PAIRS = {
+    deadline:["deadline","deadline_desc"], price:["price_asc","price_desc"],
+    appraisal:["appraisal_asc","appraisal_desc"], ratio:["ratio_asc","ratio_desc"],
+    failed:["failed_asc","failed_desc"], category:["category_asc","category_desc"],
+    address:["address_asc","address_desc"], area:["area_asc","area_desc"],
+    status:["status_asc","status_desc"], date:["new","new_asc"]
+  };
+  function auctionSortHeader(key,label){
+    const pair=AUCTION_SORT_PAIRS[key], active=pair.includes(auctionSort);
+    const arrow=active?(auctionSort===pair[0]?"↑":"↓"):"↕";
+    return `<th><button type="button" class="ls-sort-btn ls-auction-sort-btn${active?" is-active":""}" data-auction-sort="${key}" aria-label="${label} 정렬" aria-pressed="${active}">${label} <span class="ls-sort-arrow">${arrow}</span></button></th>`;
+  }
+  function setAuctionBoardHeader(auction){
+    if(!boardHeadRow)return;
+    document.querySelector(".ls-board-tbl").classList.toggle("ls-auction-board",auction);
+    boardHeadRow.innerHTML=auction
+      ? `<th>사진</th><th>물건명 · 소재지</th>${auctionSortHeader("price","최저입찰가")}${auctionSortHeader("appraisal","감정가")}${auctionSortHeader("deadline","입찰 마감")}${auctionSortHeader("status","상태")}`
+      : directBoardHeader;
+    if(!auction)syncDirectSortHeader();
+  }
+  function syncDirectSortHeader(){
+    document.querySelectorAll(".ls-sort-btn[data-sort]").forEach(button=>{
+      const active=button.dataset.sort===boardSortKey;
+      button.classList.toggle("is-active",active);
+      button.querySelector(".ls-sort-arrow").textContent=active?(boardSortDirection==="asc"?"↑":"↓"):"↕";
+      button.closest("th").setAttribute("aria-sort",active?(boardSortDirection==="asc"?"ascending":"descending"):"none");
+    });
+  }
+  function syncAuctionSortHeader(){
+    document.querySelectorAll(".ls-auction-sort-btn").forEach(button=>{
+      const pair=AUCTION_SORT_PAIRS[button.dataset.auctionSort],active=pair.includes(auctionSort);
+      button.classList.toggle("is-active",active);
+      button.setAttribute("aria-pressed",String(active));
+      button.querySelector(".ls-sort-arrow").textContent=active?(auctionSort===pair[0]?"↑":"↓"):"↕";
+    });
+    const select=document.getElementById("lsAuctionSort");
+    if(Array.from(select.options).some(option=>option.value===auctionSort))select.value=auctionSort;
+  }
 
   function setChannel(channel, reload){
-    const wasAuction = state.channel === "auction";
-    if (!wasAuction && channel === "auction") nonAuctionView = currentView;
     state.channel = channel;
     document.querySelectorAll("#lsChannelTabs [data-channel]").forEach(btn => {
       const active = btn.dataset.channel === channel;
@@ -614,6 +678,9 @@
       btn.setAttribute("aria-selected", active ? "true" : "false");
     });
     const auction = channel === "auction";
+    setAuctionBoardHeader(auction);
+    boardBody.style.display=auction?"none":"";
+    auctionBoardBody.style.display=auction?"":"none";
     document.getElementById("lsAuctionAdvanced").style.display=auction?"grid":"none";
     document.getElementById("lsLodgingType").closest(".field").style.display=auction?"none":"";
     document.getElementById("lsTargetFilter").style.display = auction ? "none" : "";
@@ -623,15 +690,7 @@
     document.getElementById("lsDateRange").closest(".field").style.display = auction ? "none" : "";
     document.getElementById("lsQ").placeholder = auction ? "주소·물건명 검색" : "예) 오션마크레지던스";
     document.querySelector(".ls-disclosure-tabs").style.display = auction ? "none" : "";
-    const boardViewButton=document.querySelector('.ls-view-tabs button[data-view="board"]');
-    boardViewButton.style.display=auction?"none":"";
-    if(auction){
-      document.body.classList.remove("view-board","view-card");
-      document.body.classList.add("view-card");
-      cardGrid.style.display="grid";
-    }else if(wasAuction){
-      setView(nonAuctionView);
-    }
+    setView(getStoredView(auction));
     document.querySelector("#listingsTitle").textContent = auction ? "숙박 매물 · 공매" : (channel === "broker" ? "숙박 매물 · 중개" : "숙박 매물 · 직거래");
     document.querySelector("#listingsSubtitle").textContent = auction
       ? "현재 진행 중인 공매 정보를 같은 목록에서 확인하세요."
@@ -651,27 +710,53 @@
     loadListings(true);
   }));
   document.querySelectorAll("#lsTargetFilter [data-target]").forEach(btn=>btn.classList.toggle("active",btn.dataset.target===state.transaction_target));
-  document.getElementById("lsAuctionSort").addEventListener("change", event => { auctionSort = event.target.value; loadListings(true); });
+  document.getElementById("lsAuctionSort").addEventListener("change", event => { auctionSort = event.target.value; syncAuctionSortHeader(); loadListings(true); });
+  boardHeadRow.addEventListener("click",event=>{
+    const auctionButton=event.target.closest(".ls-auction-sort-btn");
+    if(auctionButton&&state.channel==="auction"){
+      const pair=AUCTION_SORT_PAIRS[auctionButton.dataset.auctionSort];
+      if(!pair)return;
+      auctionSort=pair.includes(auctionSort)?(auctionSort===pair[0]?pair[1]:pair[0]):pair[0];
+      syncAuctionSortHeader();
+      loadListings(true);
+      return;
+    }
+    const button=event.target.closest(".ls-sort-btn[data-sort]");
+    if(!button||state.channel==="auction")return;
+    const nextKey=button.dataset.sort;
+    if(boardSortKey===nextKey)boardSortDirection=boardSortDirection==="asc"?"desc":"asc";
+    else { boardSortKey=nextKey;boardSortDirection="asc"; }
+    syncDirectSortHeader();
+    sortBoardRows();
+  });
   ["lsAuctionCategory","lsAuctionKind","lsAuctionStatus","lsAuctionRatioMin","lsAuctionRatioMax","lsAuctionFailedMin"].forEach(id=>{
     document.getElementById(id).addEventListener("change",()=>document.getElementById("lsBtnSearch").click());
   });
   // ── 뷰 전환 ────────────────────────────────────────────────────────────
   const STORAGE_KEY = "listingsViewMode";
+  const AUCTION_STORAGE_KEY = "listingsAuctionViewMode";
   const isMobile = window.matchMedia("(max-width: 520px)").matches;
-  let currentView = localStorage.getItem(STORAGE_KEY)
-    || (isMobile ? "card" : "board");
+  function getStoredView(auction){
+    const key=auction?AUCTION_STORAGE_KEY:STORAGE_KEY;
+    let stored="";
+    try { stored=localStorage.getItem(key)||""; } catch(e) {}
+    return stored==="board"||stored==="card" ? stored : (isMobile?"card":"board");
+  }
+  let currentView = getStoredView(state.channel==="auction");
 
   function setView(mode){
-    if(state.channel==="auction") mode="card";
+    if(mode!=="board"&&mode!=="card") return;
     currentView = mode;
-    localStorage.setItem(STORAGE_KEY, mode);
+    try { localStorage.setItem(state.channel==="auction"?AUCTION_STORAGE_KEY:STORAGE_KEY, mode); } catch(e) {}
     document.body.classList.remove("view-board", "view-card");
     document.body.classList.add("view-" + mode);
-    // 카드형일 때 grid 복원 (초기 display:none 덮어씀)
-    if (mode === "card") cardGrid.style.display = "";
-    else cardGrid.style.display = "none";
+    document.querySelector(".ls-board-wrap").style.display=mode==="board"?"":"none";
+    cardGrid.style.display=mode==="card"?"":"none";
+    boardBody.style.display=state.channel==="auction"?"none":"";
+    auctionBoardBody.style.display=state.channel==="auction"?"":"none";
     document.querySelectorAll(".ls-view-tabs button[data-view]").forEach(btn => {
       btn.classList.toggle("active", btn.dataset.view === mode);
+      btn.setAttribute("aria-pressed",btn.dataset.view===mode?"true":"false");
     });
   }
 
@@ -724,24 +809,6 @@
     });
     rows.forEach(row => boardBody.appendChild(row));
   }
-
-  document.querySelectorAll(".ls-sort-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const nextKey = btn.dataset.sort;
-      if (boardSortKey === nextKey) boardSortDirection = boardSortDirection === "asc" ? "desc" : "asc";
-      else {
-        boardSortKey = nextKey;
-        boardSortDirection = "asc";
-      }
-      document.querySelectorAll(".ls-sort-btn").forEach(other => {
-        const active = other === btn;
-        other.classList.toggle("is-active", active);
-        other.querySelector(".ls-sort-arrow").textContent = active ? (boardSortDirection === "asc" ? "↑" : "↓") : "↕";
-        other.closest("th").setAttribute("aria-sort", active ? (boardSortDirection === "asc" ? "ascending" : "descending") : "none");
-      });
-      sortBoardRows();
-    });
-  });
 
   // 초기 뷰 적용
   setView(currentView);
@@ -1057,7 +1124,7 @@
 
   // ── 게시판형 행 ─────────────────────────────────────────────────────
   function renderBoardRow(item){
-    if (item.auction_item) return renderAuctionCard(item);
+    if (item.auction_item) return renderAuctionBoardRow(item);
     const tr = document.createElement("tr");
     tr.dataset.listingId = item.id;
     tr.dataset.sortLodging = lodgingLabel(item.lodging_type);
@@ -1458,38 +1525,120 @@
 
   function renderAuctionCard(item){
     const div=document.createElement("article");
-    div.className="ls-card-item";
+    div.className="ls-card-item ls-auction-card";
     div.dataset.listingId=item.id;
-    const rows=[
-      item.appraisal_price!=null?"감정가 "+formatAuctionWon(item.appraisal_price):"",
-      item.min_bid_price!=null?"최저입찰가 "+formatAuctionWon(item.min_bid_price):"",
-      item.min_bid_ratio!=null?"감정가 대비 "+Number(item.min_bid_ratio).toLocaleString()+"%":"",
-      item.bid_end_at?"마감 "+String(item.bid_end_at).slice(0,16):""
+    const failed=auctionNumeric(item.failed_count);
+    const area=auctionNumeric(item.area_m2);
+    const facts=[
+      auctionNumeric(item.appraisal_price)!==null?"감정가 "+formatAuctionWon(item.appraisal_price):"",
+      item.min_bid_ratio!=null?"최저가율 "+auctionNumberText(item.min_bid_ratio)+"%":"",
+      failed!==null?`유찰 ${failed}회`:"",
+      area!==null&&area>0?`${auctionNumberText(area)}㎡`:""
     ].filter(Boolean);
-    div.innerHTML=`<div class="ls-card-info"><div class="ls-card-l1"><span class="ls-channel-badge" style="background:#e9edf3;color:#394b61">공매</span>${esc(item.lodging_category||item.lodging_type||"숙박시설")} · ${esc(item.address_road||item.address_jibun||"소재지 정보 없음")}</div>
-      <div class="ls-card-l2">${esc(item.title||item.building_name||"숙박시설 공매")}</div><div class="ls-card-l3">${esc(rows.join(" · ")||"공매 상세 정보 확인")}</div>
-      <div class="ls-card-l4"><span class="ls-card-date">${esc(item.status||"입찰 진행")}</span></div></div>`;
-    div.addEventListener("click",()=>{window.location.href="/auctions/"+encodeURIComponent(item.id);});
+    const photo=auctionPhotoHtml(item,true);
+    div.setAttribute("tabindex","0");
+    div.setAttribute("role","link");
+    div.setAttribute("aria-label",`${item.title||"공매 물건"} 상세 보기`);
+    div.innerHTML=`<div class="ls-card-info">
+      <div class="ls-card-l1"><span class="ls-channel-badge" style="background:#e9edf3;color:#394b61">공매</span><span class="ls-auction-status">${esc(auctionStatusText(item.status))}</span> ${esc(item.lodging_category||item.lodging_type||"분류 미공개")}</div>
+      <div class="ls-card-l2">${esc(item.title||"물건명 미공개")}</div>
+      <div class="ls-card-l3">${esc(item.address_road||item.address_jibun||"소재지 정보 없음")}</div>
+      <div class="ls-card-l3">${esc(facts.join(" · ")||"추가 정보 없음")}</div>
+      <div class="ls-card-l4"><span class="ls-card-date">최저입찰가 ${esc(formatAuctionWon(item.min_bid_price))} · 마감 ${esc(auctionDateText(item.bid_end_at))}</span></div>
+    </div><div class="ls-card-photo-right">${photo}</div>`;
+    div.addEventListener("click",()=>openAuctionDetail(item));
+    div.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openAuctionDetail(item);}});
     return div;
+  }
+
+  function auctionNumeric(value){
+    if(value==null||value==="")return null;
+    const parsed=Number(value);
+    return Number.isFinite(parsed)?parsed:null;
+  }
+  function auctionNumberText(value){
+    const number=auctionNumeric(value);
+    return number===null?"정보 없음":number.toLocaleString("ko-KR",{maximumFractionDigits:2});
+  }
+  function auctionStatusText(status){
+    return ({bidding:"입찰 진행",scheduled:"입찰 예정",failed:"유찰",sold:"낙찰",canceled:"취소",closed:"종료"})[status]||"상태 확인";
+  }
+  function auctionDateText(value){
+    if(!value)return "일정 미정";
+    const date=new Date(value);
+    return Number.isNaN(date.getTime())?String(value):new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(date);
+  }
+  function openAuctionDetail(item){
+    window.location.href="/auctions/"+encodeURIComponent(item.id);
+  }
+  function auctionPhotoHtml(item,card){
+    const url=item.thumbnail_url;
+    const source=String(item.photo_source||"").toLowerCase();
+    const isAuctionPhoto=source==="auction";
+    const isBuildingReference=["building","listing","building_reference"].includes(source);
+    const alt=isAuctionPhoto?"공매 물건 사진":(isBuildingReference?"건물 참고사진 (공매 물건 촬영 사진 아님)":"공매 사진 (출처 미확인)");
+    const placeholder=`<span class="td-thumb-placeholder ls-auction-photo-missing"${url?' hidden':''} role="img" aria-label="사진 없음">${Icons.home(card?34:24)}</span>`;
+    if(!url)return `<span class="ls-auction-photo">${placeholder}</span>`;
+    const cls=card?"ls-auction-thumb":"td-thumb";
+    const imageUrl=esc(url).replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+    const image=`<img class="${cls}" src="${imageUrl}" alt="${esc(alt)}" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false;const label=this.parentElement.querySelector('.ls-photo-source');if(label)label.textContent='사진 없음'">`;
+    const sourceLabel=isAuctionPhoto?"물건 사진":(isBuildingReference?"건물 참고사진":"출처 확인 필요");
+    return `<span class="ls-auction-photo">${image}${placeholder}<span class="ls-photo-source">${sourceLabel}</span></span>`;
+  }
+  function renderAuctionBoardRow(item){
+    const row=document.createElement("tr");
+    const href="/auctions/"+encodeURIComponent(item.id);
+    const failed=auctionNumeric(item.failed_count);
+    const area=auctionNumeric(item.area_m2);
+    const extra=[failed!==null?`유찰 ${failed}회`:"",area!==null&&area>0?`${auctionNumberText(area)}㎡`:""].filter(Boolean).join(" · ");
+    row.className="ls-auction-board-row";
+    row.dataset.auctionHref=href;
+    row.setAttribute("tabindex","0");
+    row.setAttribute("role","link");
+    row.setAttribute("aria-label",`${item.title||"공매 물건"} 상세 보기`);
+    row.innerHTML=`<td class="td-photo">${auctionPhotoHtml(item,false)}</td>
+      <td class="td-bldg"><span class="ls-channel-badge" style="background:#e9edf3;color:#394b61">공매</span><span class="ls-auction-status">${esc(auctionStatusText(item.status))}</span>
+        <strong>${esc(item.title||"물건명 미공개")}</strong><br><span>${esc(item.address_road||item.address_jibun||"소재지 정보 없음")}</span>
+        <span class="ls-photo-source">${esc(item.lodging_category||item.lodging_type||"분류 미공개")}${extra?` · ${esc(extra)}`:""}</span></td>
+      <td class="td-auction-price">${esc(formatAuctionWon(item.min_bid_price))}</td>
+      <td class="td-auction-meta">${esc(formatAuctionWon(item.appraisal_price))}${auctionNumeric(item.min_bid_ratio)!==null?`<br>최저가율 ${esc(auctionNumberText(item.min_bid_ratio))}%`:""}</td>
+      <td class="td-auction-meta">${esc(auctionDateText(item.bid_end_at))}</td>
+      <td class="td-auction-meta">${esc(auctionStatusText(item.status))}</td>`;
+    row.addEventListener("click",()=>openAuctionDetail(item));
+    row.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();openAuctionDetail(item);}});
+    return row;
   }
 
   // ── 목록 로드 ────────────────────────────────────────────────────────
   async function loadListings(reset){
-    if (loading) return;
-    loading = true;
-
     if (reset){
       boardBody.innerHTML = `<tr><td colspan="11" class="listings-loading">불러오는 중…</td></tr>`;
+      auctionBoardBody.innerHTML = `<tr><td colspan="6" class="listings-loading">불러오는 중…</td></tr>`;
       cardGrid.innerHTML  = `<div class="listings-loading" style="grid-column:1/-1;">불러오는 중…</div>`;
       offset = 0;
       totalLoaded = 0;
       countEl.textContent = "";
     }
+    if(loading){
+      if(reset){
+        activeLoadController?.abort();
+        loadRequestId++;
+        queuedLoad=true;
+      }else if(queuedLoad!==true){
+        queuedLoad=false;
+      }
+      return;
+    }
+    loading=true;
+    const requestId=++loadRequestId;
+    const controller=new AbortController();
+    activeLoadController=controller;
 
     try {
       if (state.channel === "auction") {
-        document.querySelector(".ls-board-wrap").style.display = "none";
-        cardGrid.style.display = "grid";
+        setAuctionBoardHeader(true);
+        document.querySelector(".ls-board-wrap").style.display=currentView==="board"?"":"none";
+        cardGrid.style.display=currentView==="card"?"":"none";
         const page = reset ? 1 : (Math.floor(offset / PAGE) + 1);
         const params = new URLSearchParams({page:String(page),page_size:String(PAGE),sort:auctionSort});
         const region=state.sgg_nm||state.sido;
@@ -1500,14 +1649,19 @@
           ratio_min:state.auction_ratio_min,ratio_max:state.auction_ratio_max,failed_min:state.auction_failed_min
         };
         Object.keys(auctionFilters).forEach(key=>{if(auctionFilters[key]!==""&&auctionFilters[key]!=null)params.set(key,auctionFilters[key]);});
-        const res=await fetch("/api/auctions?"+params,{credentials:"same-origin"});
+        const res=await fetch("/api/auctions?"+params,{credentials:"same-origin",signal:controller.signal});
         const data=await res.json().catch(()=>({}));
+        if(requestId!==loadRequestId)return;
         if(!res.ok||!data.ok) throw new Error(data.message||"공매 정보를 불러오지 못했습니다.");
         const auctions=data.items||[];
-        if(reset){boardBody.innerHTML="";cardGrid.innerHTML="";offset=0;totalLoaded=0;}
-        if(!auctions.length&&reset) cardGrid.innerHTML='<div class="listings-empty" style="grid-column:1/-1;">조건에 맞는 공매 정보가 없습니다.</div>';
+        if(reset){auctionBoardBody.innerHTML="";cardGrid.innerHTML="";offset=0;totalLoaded=0;}
+        if(!auctions.length&&reset){
+          auctionBoardBody.innerHTML='<tr><td colspan="6" class="ls-auction-empty-cell">조건에 맞는 공매 정보가 없습니다.</td></tr>';
+          cardGrid.innerHTML='<div class="listings-empty" style="grid-column:1/-1;">조건에 맞는 공매 정보가 없습니다.</div>';
+        }
         auctions.forEach(item=>{
           item.auction_item=true;
+          auctionBoardBody.appendChild(renderAuctionBoardRow(item));
           cardGrid.appendChild(renderAuctionCard(item));
         });
         const pageSize=Number(data.page_size||PAGE);
@@ -1521,8 +1675,9 @@
       cardGrid.style.display = currentView === "card" ? "" : "none";
       if (chatFilterId != null){
         const urgentParam = state.urgent_only ? "&urgent_only=1" : "";
-        const res = await fetch(`/api/listings?limit=50&offset=0&disclosure_scope=${encodeURIComponent(state.disclosure_scope)}${urgentParam}`, { credentials: "same-origin" });
+        const res = await fetch(`/api/listings?limit=50&offset=0&disclosure_scope=${encodeURIComponent(state.disclosure_scope)}${urgentParam}`, { credentials: "same-origin", signal:controller.signal });
         const d = await res.json().catch(() => ({}));
+        if(requestId!==loadRequestId)return;
         const filtered = (d.items || []).filter(it => it.id === chatFilterId);
         boardBody.innerHTML = "";
         cardGrid.innerHTML  = "";
@@ -1550,8 +1705,9 @@
       if (state.date_range)  params.set("date_range",  state.date_range);
       if (state.lodging_type) params.set("lodging_type", state.lodging_type);
 
-      const res = await fetch(`/api/listings?${params}`, { credentials: "same-origin" });
+      const res = await fetch(`/api/listings?${params}`, { credentials: "same-origin", signal:controller.signal });
       const d   = await res.json().catch(() => ({}));
+      if(requestId!==loadRequestId)return;
 
       if (!res.ok || !d.ok){
          boardBody.innerHTML = `<tr><td colspan="11" class="listings-empty">불러오기 실패. 새로고침 해주세요.</td></tr>`;
@@ -1582,14 +1738,24 @@
         moreBtn.style.display = d.has_more ? "" : "none";
       }
     } catch(e){
+      if(requestId!==loadRequestId)return;
       console.error("매물 목록 표시 실패", e);
       if (reset){
-         boardBody.innerHTML = `<tr><td colspan="11" class="listings-empty">오류가 발생했습니다.</td></tr>`;
-        cardGrid.innerHTML  = `<div class="listings-empty" style="grid-column:1/-1;">${state.channel==="auction"?"공매 정보를 불러오지 못했습니다. 다시 시도해 주세요.":"오류가 발생했습니다."}<br><button type="button" id="lsRetryLoad" style="margin-top:10px">다시 시도</button></div>`;
-        document.getElementById("lsRetryLoad")?.addEventListener("click",()=>loadListings(true));
+        const auctionError=state.channel==="auction";
+        const errorText=auctionError?"공매 정보를 불러오지 못했습니다. 다시 시도해 주세요.":"오류가 발생했습니다.";
+        if(auctionError)auctionBoardBody.innerHTML=`<tr><td colspan="6" class="ls-auction-empty-cell">${esc(errorText)} <button type="button" data-retry-load>다시 시도</button></td></tr>`;
+        else boardBody.innerHTML=`<tr><td colspan="11" class="ls-auction-empty-cell">${esc(errorText)} <button type="button" data-retry-load>다시 시도</button></td></tr>`;
+        cardGrid.innerHTML=`<div class="listings-empty" style="grid-column:1/-1;">${esc(errorText)}<br><button type="button" data-retry-load style="margin-top:10px">다시 시도</button></div>`;
+        document.querySelectorAll("[data-retry-load]").forEach(button=>button.addEventListener("click",()=>loadListings(true)));
       }
     } finally {
+      if(activeLoadController===controller)activeLoadController=null;
       loading = false;
+      if(queuedLoad!==null){
+        const nextReset=queuedLoad;
+        queuedLoad=null;
+        loadListings(nextReset);
+      }
     }
   }
 

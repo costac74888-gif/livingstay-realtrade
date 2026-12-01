@@ -10,11 +10,14 @@ const root = path.resolve(__dirname, "..");
 const calls = [];
 let queueLoads = 0;
 let reviewWrites = [];
+let auctionResultMode = "populated";
+let auctionDelay = 0;
 const auctionFixture = {
   id: 712, title: "해솔 숙박시설", lodging_category: "호텔", sale_kind: "국유",
   address_road: "서울특별시 강남구 테헤란로 12", appraisal_price: 12345000,
   min_bid_price: 6172500, min_bid_ratio: 50, failed_count: 2,
-  bid_end_at: "2026-12-01T10:00:00", status: "bidding"
+  bid_end_at: "2026-12-01T10:00:00", status: "bidding",
+  thumbnail_url: "/fixture-auction-photo.svg", photo_source: "auction"
 };
 const listingFixtures = ["unit", "whole", "business_rights"].map((target, index) => ({
   id: 741 + index, building_id: 91, building_name: "검사용 숙박시설",
@@ -49,6 +52,11 @@ function stripExternalScripts(source, keep) {
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://127.0.0.1");
+  if (url.pathname === "/fixture-auction-photo.svg") {
+    res.writeHead(200, {"content-type":"image/svg+xml"});
+    res.end('<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90"><path fill="#214b82" d="M0 0h90v90H0z"/></svg>');
+    return;
+  }
   if (url.pathname === "/listings") {
     let body = stripExternalScripts(htmlFile("listings.html"), ["format_util.js", "/static/js/icons.js", "listing_icons.js", "listing_modal.js"]);
     body = body.replace('<script>\n(function(){', fixtureGlobals() + '<script>\n(function(){');
@@ -87,12 +95,18 @@ const server = http.createServer((req, res) => {
   });
   if (url.pathname === "/api/chat/my-listing-ids") return json(res, { ok: true, items: [] });
   if (url.pathname === "/api/auctions") {
+    if (auctionResultMode === "error") return json(res, {ok:false,message:"offline fixture"}, 503);
+    if (auctionResultMode === "empty") return json(res, {ok:true,total:0,page:1,page_size:20,items:[]});
     calls.push({ path: url.pathname, query: Object.fromEntries(url.searchParams) });
-    return json(res, {
+    const payload = {
       ok: true, total: 41, page: Number(url.searchParams.get("page") || 1),
       page_size: Number(url.searchParams.get("page_size") || 20),
-      items: [{ ...auctionFixture, id: auctionFixture.id + Number(url.searchParams.get("page") || 1) }]
-    });
+      items: [{ ...auctionFixture, id: auctionFixture.id + Number(url.searchParams.get("page") || 1),
+        thumbnail_url:Number(url.searchParams.get("page")||1)===2?null:
+          Number(url.searchParams.get("page")||1)===3?"/missing-auction-photo.png":auctionFixture.thumbnail_url }]
+    };
+    if(auctionDelay) return setTimeout(()=>json(res,payload),auctionDelay);
+    return json(res,payload);
   }
   if (url.pathname === "/api/listings") {
     const channel = url.searchParams.get("channel") || "direct";
@@ -164,7 +178,18 @@ const server = http.createServer((req, res) => {
       }
     });
     await page.goto(`${base}/listings?channel=auction`);
-    await page.locator(".ls-card-item").waitFor();
+    await page.locator("#lsAuctionBoardBody .ls-auction-board-row").waitFor();
+    assert.equal(await page.locator('[data-view="board"]').getAttribute("aria-pressed"), "true");
+    await page.locator('[data-view="card"]').click();
+    await page.locator(".ls-auction-card").waitFor();
+    assert.equal(await page.locator("#lsAuctionBoardBody").isVisible(), false);
+    assert.equal(await page.locator(".ls-auction-card img").count(), 1);
+    await page.waitForFunction(()=>document.querySelector(".ls-auction-card img")?.naturalWidth>0);
+    await page.locator('[data-view="board"]').click();
+    assert.equal(await page.locator("#lsAuctionBoardBody .ls-auction-board-row").isVisible(), true);
+    assert.equal(await page.locator(".ls-auction-card").isVisible(), false);
+    assert.equal(await page.locator("#lsAuctionBoardBody img").count(), 1);
+    await page.locator('[data-view="card"]').click();
     assert.match(await page.locator(".ls-card-item").innerText(), /12,345,000원/);
     assert.doesNotMatch(await page.locator(".ls-card-item").innerText(), /만원/);
     await page.selectOption("#lsSido", "서울특별시");
@@ -193,6 +218,21 @@ const server = http.createServer((req, res) => {
     const nextPage = page.waitForResponse(response => response.url().includes("/api/auctions?") && new URL(response.url()).searchParams.get("page") === "2");
     await page.click("#listingsMore");
     await nextPage;
+    await page.waitForFunction(()=>document.querySelectorAll(".ls-auction-card").length===2);
+    assert.equal(await page.locator("#lsAuctionBoardBody .ls-auction-board-row").count(),2);
+    assert.equal(await page.locator(".ls-auction-card").nth(1).locator(".ls-auction-photo-missing").isVisible(),true);
+    const lastPage=page.waitForResponse(r=>r.url().includes("/api/auctions?")&&new URL(r.url()).searchParams.get("page")==="3");
+    await page.click("#listingsMore");await lastPage;
+    await page.waitForFunction(()=>document.querySelectorAll(".ls-auction-card").length===3);
+    await page.locator(".ls-auction-card").nth(2).scrollIntoViewIfNeeded();
+    await page.waitForFunction(()=>document.querySelectorAll(".ls-auction-card")[2].querySelector("img")?.hidden);
+    assert.equal(await page.locator(".ls-auction-card").nth(2).locator(".ls-auction-photo-missing").isVisible(),true);
+    await page.locator('[data-view="board"]').click();
+    const sorted=page.waitForResponse(r=>r.url().includes("/api/auctions?")&&new URL(r.url()).searchParams.get("sort")==="price_asc");
+    await page.locator('[data-auction-sort="price"]').click();await sorted;
+    await page.waitForFunction(()=>document.querySelectorAll("#lsAuctionBoardBody .ls-auction-board-row").length===1);
+    assert.equal(await page.locator("#lsAuctionSort").inputValue(),"price_asc");
+    assert.equal(await page.locator('[data-auction-sort="price"]').getAttribute("aria-pressed"),"true");
     await page.setViewportSize({ width: 390, height: 844 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     await page.locator('#lsChannelTabs [data-channel="broker"]').click();
@@ -201,6 +241,52 @@ const server = http.createServer((req, res) => {
     await page.locator('#lsChannelTabs [data-channel="direct"]').click();
     assert.equal(await page.locator("#listingsTitle").innerText(), "숙박 매물 · 직거래");
     assert.equal(await page.locator('a[href="/auctions"]').count(), 1);
+    await page.locator('[data-view="board"]').click();
+    await page.locator('#lsBoardBody tr[data-listing-id]').first().waitFor();
+    await page.locator('[data-sort="price"]').click();
+    assert.equal(await page.locator('[data-sort="price"]').getAttribute("class"),"ls-sort-btn is-active");
+    await page.locator('#lsChannelTabs [data-channel="auction"]').click();
+    await page.locator("#lsAuctionBoardBody .ls-auction-board-row").waitFor();
+    assert.equal(await page.locator('[data-view="board"]').getAttribute("aria-pressed"),"true");
+    // Error and empty states must render in both views, never a blank table.
+    auctionResultMode="empty";
+    await page.locator("#lsBtnSearch").click();
+    await page.waitForFunction(()=>document.querySelector("#lsAuctionBoardBody").textContent.includes("조건에 맞는 공매"));
+    await page.locator('[data-view="card"]').click();
+    assert.match(await page.locator("#lsCardGrid").innerText(),/조건에 맞는 공매/);
+    auctionResultMode="error";
+    await page.locator("#lsBtnSearch").click();
+    await page.waitForFunction(()=>document.querySelector("#lsCardGrid").textContent.includes("불러오지 못했습니다"));
+    await page.locator('[data-view="board"]').click();
+    assert.match(await page.locator("#lsAuctionBoardBody").innerText(),/불러오지 못했습니다/);
+    auctionResultMode="populated";
+    await page.locator("#lsAuctionBoardBody [data-retry-load]").click();
+    await page.locator("#lsAuctionBoardBody .ls-auction-board-row").waitFor();
+    // Only this intentionally simulated request error is expected.
+    while(errors.at(-1)?.startsWith("매물 목록 표시 실패")) errors.pop();
+    // A slow old auction response must not overwrite a new channel.
+    auctionDelay=250;
+    await page.locator("#lsBtnSearch").click();
+    await page.locator('#lsChannelTabs [data-channel="direct"]').click();
+    await page.locator("#lsBoardBody tr[data-listing-id]").first().waitFor();
+    assert.equal(await page.locator("#lsAuctionBoardBody").isVisible(),false);
+    await page.locator('[data-view="card"]').click();
+    auctionDelay=0;
+    await page.locator('#lsChannelTabs [data-channel="auction"]').click();
+    await page.locator("#lsAuctionBoardBody .ls-auction-board-row").waitFor();
+    assert.equal(await page.locator('[data-view="board"]').getAttribute("aria-pressed"),"true");
+    await page.reload();
+    await page.locator("#lsAuctionBoardBody .ls-auction-board-row").waitFor();
+    assert.equal(await page.locator('[data-view="board"]').getAttribute("aria-pressed"),"true");
+    await page.locator('#lsChannelTabs [data-channel="direct"]').click();
+    await page.locator("#lsCardGrid .ls-card-item").first().waitFor();
+    assert.equal(await page.locator('[data-view="card"]').getAttribute("aria-pressed"),"true");
+    const navPage=await context.newPage();
+    await navPage.route("**/auctions/713",route=>route.fulfill({contentType:"text/html",body:"상세 이동 확인"}));
+    await navPage.goto(`${base}/listings?channel=auction`);
+    await navPage.locator("#lsAuctionBoardBody .ls-auction-board-row").focus();
+    await Promise.all([navPage.waitForURL("**/auctions/713"),navPage.keyboard.press("Enter")]);
+    await navPage.close();
     assert.deepEqual(errors, []);
 
     // Nonempty responses are essential: loadListings catches renderer exceptions.

@@ -19,7 +19,7 @@ import sys
 import threading
 import time
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from secret_redaction import redact_env_secrets
@@ -413,6 +413,21 @@ STAGES = (
     ),
 )
 
+# Keep legacy/manual entry points and the independent runner on one calendar.
+# Stage order is unchanged: advisory lock identities depend on that order.
+from sync_calendar import (
+    WEEKLY as _WEEKLY_CALENDAR, cadence as _calendar_cadence, SCHEDULE_DESCRIPTION,
+    progress_outcome,
+)
+_WEEKDAY_BY_STAGE = {
+    key: day for day, keys in _WEEKLY_CALENDAR.items() for key in keys
+}
+STAGES = tuple(
+    replace(stage, cadence=_calendar_cadence(stage.key),
+            weekdays=(_WEEKDAY_BY_STAGE[stage.key],))
+    if stage.key in _WEEKDAY_BY_STAGE else stage
+    for stage in STAGES
+)
 STAGE_MAP = {stage.key: stage for stage in STAGES}
 
 
@@ -788,13 +803,13 @@ def prepare_stage_statuses(
                 error="선택 실행 대상이 아님",
             )
         elif retry_failures_only:
-            if old_state not in {"failed", "deferred", "running", "cancelled"}:
+            if old_state not in {"failed", "partial", "waiting_quota", "deferred", "running", "cancelled", "stale"}:
                 item.update(
                     state="skipped",
                     finished_at=_now(),
                     error="재시도 대상이 아님",
                 )
-        elif old_state in {"failed", "deferred", "running", "cancelled"}:
+        elif old_state in {"failed", "partial", "waiting_quota", "deferred", "running", "cancelled", "stale"}:
             # 이전 실패·중단 단계는 재시도 날짜의 요일과 무관하게 복구한다.
             pass
         elif not selected_stage and not ignore_cadence and not stage.is_due(weekday):
@@ -828,6 +843,8 @@ def stage_command(stage: Stage, source: str = "scheduled", used_by_counter: dict
             command[index + 1] = str(cap)
         except ValueError:
             command.extend((option, str(cap)))
+    if stage.key == "title_info" and source == "scheduled":
+        command[0] = "sync_title_budget.py"
     return command
 
 
@@ -1110,9 +1127,7 @@ def run(
             "started_at": _now(),
             "finished_at": None,
             "current_stage": None,
-            "schedule": (
-                "실거래 02:00 · 농어촌민박/한옥 02:10 · 나머지 02:30"
-            ),
+            "schedule": SCHEDULE_DESCRIPTION,
             "source": source,
             "selected_stage": selected_stage,
             "retry_failures_only": retry_failures_only,
@@ -1203,6 +1218,11 @@ def run(
 
             def _record_progress(message):
                 now = time.monotonic()
+                outcome = progress_outcome(message)
+                if outcome == "waiting_quota":
+                    item["quota_reached"] = True
+                elif outcome == "partial":
+                    item["collection_errors"] = item.get("collection_errors", 0) + 1
                 collected, collection_target, collection_label = (
                     _parse_collection_progress(message)
                 )
@@ -1241,7 +1261,17 @@ def run(
                 item["changed"] = item["after"] - item["before"]
             item["output_tail"] = output_tail
             item["finished_at"] = _now()
-            if returncode == 0:
+            if returncode == 0 and (item.get("quota_reached") or item.get("collection_errors")):
+                item["state"] = "waiting_quota" if item.get("quota_reached") else "partial"
+                item["retryable"] = True
+                item["error"] = (
+                    "일일 배정 한도에 도달해 체크포인트에서 중단했습니다."
+                    if item.get("quota_reached")
+                    else f"수집 오류 기록 {item['collection_errors']}건: 일부 대상이 완료되지 않았습니다."
+                )
+                item["last_error"] = item["error"]
+                print(f"[scheduled-sync] {stage.label} 일부 보류 — 전체 성공으로 기록하지 않습니다.", flush=True)
+            elif returncode == 0:
                 item["state"] = "done"
                 item["last_success_at"] = item["finished_at"]
                 item["last_error"] = None
@@ -1265,7 +1295,8 @@ def run(
 
         failed = [s for s in _status_stage_list(stages) if s["state"] == "failed"]
         deferred = [
-            s for s in _status_stage_list(stages) if s["state"] == "deferred"
+            s for s in _status_stage_list(stages)
+            if s["state"] in {"deferred", "partial", "waiting_quota"}
         ]
         status["current_stage"] = None
         status["finished_at"] = _now()
@@ -1298,7 +1329,7 @@ def run(
             f"[scheduled-sync] 전체 완료 — state={status['state']}",
             flush=True,
         )
-        return 1 if failed else 0
+        return 1 if failed or deferred else 0
     except _SyncCancelled:
         if status is not None:
             _write_cancelled_status(
