@@ -26,3 +26,15 @@ render the logo as `<a href="/">` (navigate home).
 **Why:** mypage has its OWN body auth UI (`#myBody`); without the event, header
 logout/login and the body would desync. mypage now renders its body only from the
 `livingstay:auth` event and routes its body logout through `window.livingstayRefreshAuth`.
+
+## Long partner identities
+
+Header layout checks must combine a long Korean account name, a long active business
+label, and multiple role options, at both sides of each responsive breakpoint.
+
+**Why:** checking a name alone missed the combined width of the business context
+and role selector; preventing letter wrapping alone still allowed an excessively
+tall header at the desktop breakpoint.
+
+**How to apply:** use the real shared CSS and auth renderer with an isolated fake
+account; check header height as well as horizontal overflow and button wrapping.

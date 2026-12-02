@@ -1317,6 +1317,31 @@
 .header-actions{ margin-left:auto; display:flex; align-items:center; gap:14px; }
 .header-actions .header-right{ margin-left:0; }
 .auth-area{ display:flex; align-items:center; gap:8px; }
+/* Account names must not collapse Korean text or the logout button vertically. */
+#siteHeader .header-actions, #siteHeader .header-menu{min-width:0;}
+#siteHeader .brand{flex-shrink:0;}
+#siteHeader .auth-area{min-width:0;max-width:440px;flex-shrink:0;flex-wrap:wrap;}
+#siteHeader .auth-username,
+#siteHeader .auth-active-context{
+  display:block;min-width:0;max-width:150px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;
+}
+#siteHeader .auth-active-context{max-width:180px;font-size:12px;}
+#siteHeader .auth-btn{white-space:nowrap;flex-shrink:0;}
+#siteHeader .auth-context-switcher{min-width:0;max-width:100%;}
+#siteHeader .auth-context-switcher select{min-width:0;text-overflow:ellipsis;}
+@media (min-width:1561px){
+  #siteHeader .header-actions{flex-wrap:wrap;justify-content:flex-end;}
+  #siteHeader .header-menu{flex-wrap:wrap;justify-content:flex-end;}
+  #siteHeader .header-menu:has(#authLogoutBtn){flex-direction:column;align-items:flex-end;gap:6px;}
+  #siteHeader .auth-area{max-width:100%;flex-wrap:nowrap;flex-shrink:1;}
+  #siteHeader .header-nav{flex-wrap:wrap;justify-content:flex-end;min-width:0;}
+}
+@media (max-width:1560px){
+  #siteHeader .header-menu .auth-area{max-width:100%;flex-shrink:1;}
+  #siteHeader .header-menu .auth-username,
+  #siteHeader .header-menu .auth-active-context{max-width:100%;}
+}
 .auth-username{ font-size:13px; font-weight:600; color:var(--ink); }
 .auth-btn{
   font-family:'Noto Sans KR',sans-serif; font-size:13px; font-weight:600;
@@ -1429,7 +1454,7 @@
   #siteHeader .hnav-btn{padding:6px 7px;font-size:12px;}
   #siteHeader .auth-btn{white-space:nowrap;flex-shrink:0;}
 }
-@media (min-width:521px) and (max-width:1100px){
+@media (min-width:521px) and (max-width:1560px){
   #siteHeader{flex-wrap:nowrap;}
   #siteHeader .hamburger-btn{display:inline-flex;}
   #siteHeader .partner-cta{display:none;}
@@ -1444,10 +1469,6 @@
   #siteHeader .header-menu .header-nav{flex-direction:column;align-items:stretch;}
   #siteHeader .header-menu .hnav-btn{padding:10px 12px;justify-content:flex-start;}
   #siteHeader .header-menu .auth-area{flex-direction:column;align-items:stretch;}
-}
-@media (min-width:1101px) and (max-width:1560px){
-  #siteHeader .header-actions{flex:1;min-width:0;flex-wrap:wrap;}
-  #siteHeader .header-menu,#siteHeader .header-nav{min-width:0;flex-wrap:wrap;}
 }
 .hnav-dropdown{ position:relative; }
 .hnav-panel{

@@ -303,10 +303,11 @@
     var mypageLink = document.getElementById("headerMypageLink");
     if (mypageLink) mypageLink.href = activeDashboard;
     var switcher = renderContextSwitcher(contexts, active);
+    var displayName = (user.name || "회원") + "님";
+    var contextText = activeLabel + (activeOffice ? ' · ' + activeOffice : '');
     authArea.innerHTML =
-      '<span class="auth-username">' + escapeHtml(user.name || "회원") + '님</span>' +
-      '<span class="auth-active-context">' + escapeHtml(activeLabel) +
-        (activeOffice ? ' · ' + escapeHtml(activeOffice) : '') + '</span>' +
+      '<span class="auth-username" title="' + escapeHtml(displayName) + '">' + escapeHtml(displayName) + '</span>' +
+      '<span class="auth-active-context" title="' + escapeHtml(contextText) + '">' + escapeHtml(contextText) + '</span>' +
       switcher +
       '<button type="button" class="auth-btn auth-btn-ghost" id="authLogoutBtn">로그아웃</button>';
     var logoutBtn = document.getElementById("authLogoutBtn");
